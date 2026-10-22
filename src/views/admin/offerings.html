@@ -2,32 +2,42 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Admin - Course Offerings</title>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Course Offerings - Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
 </head>
 <body class="bg-light">
-    <div class="container mt-5">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h2>FR-18: Course Offerings Management</h2>
-            <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-secondary">Back to Courses</a>
-        </div>
+    <div class="container mt-4">
+        <h2 class="mb-4">Admin Dashboard - Course Offerings (FR-18)</h2>
 
+        <!-- Flash Messages -->
         {% with messages = get_flashed_messages(with_categories=true) %}
           {% if messages %}
             {% for category, message in messages %}
-              <div class="alert alert-{{ category }}">{{ message }}</div>
+              <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
             {% endfor %}
           {% endif %}
         {% endwith %}
 
-        <!-- Form Add Offering -->
+        <!-- Navigation Links -->
+        <div class="mb-4">
+            <a href="{{ url_for('admin.admin_dashboard') }}" class="btn btn-outline-primary me-2">Courses</a>
+            <a href="{{ url_for('admin.manage_offerings') }}" class="btn btn-primary active me-2">Offerings</a>
+            <a href="{{ url_for('admin.manage_prerequisites') }}" class="btn btn-outline-primary">Prerequisites</a>
+        </div>
+
+        <!-- Add Offering Form -->
         <div class="card mb-4 shadow-sm">
-            <div class="card-header bg-success text-white">Create New Course Offering</div>
+            <div class="card-header bg-white"><strong>Add Course Offering</strong></div>
             <div class="card-body">
                 <form action="{{ url_for('admin.add_offering') }}" method="POST" class="row g-3">
                     <div class="col-md-3">
                         <label class="form-label">Course</label>
                         <select name="course_code" class="form-select" required>
+                            <option value="" disabled selected>Select Course</option>
                             {% for course in courses %}
                                 <option value="{{ course.code }}">{{ course.code }} - {{ course.name }}</option>
                             {% endfor %}
@@ -41,53 +51,66 @@
                         <label class="form-label">Term</label>
                         <input type="text" name="term" class="form-control" placeholder="e.g. Fall 2026" required>
                     </div>
-                    <div class="col-md-3">
-                        <label class="form-label">Schedule</label>
-                        <input type="text" name="schedule" class="form-control" placeholder="e.g. Mon 09:00 AM" required>
-                    </div>
                     <div class="col-md-2">
-                        <label class="form-label">Capacity</label>
-                        <input type="number" name="capacity" class="form-control" placeholder="30" required>
+                        <label class="form-label">Days</label>
+                        <input type="text" name="days" class="form-control" placeholder="e.g. ST or MW" required>
                     </div>
-                    <div class="col-12 text-end">
-                        <button type="submit" class="btn btn-primary">Save Offering</button>
+                    <div class="col-md-3">
+                        <label class="form-label">Start Time</label>
+                        <input type="time" name="start_time" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">End Time</label>
+                        <input type="time" name="end_time" class="form-control" required>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label">Capacity</label>
+                        <input type="number" name="capacity" class="form-control" placeholder="e.g. 30" min="0" required>
+                    </div>
+                    <div class="col-12 align-self-end mt-3">
+                        <button type="submit" class="btn btn-success">Add Offering</button>
                     </div>
                 </form>
             </div>
         </div>
 
-        <!-- Table Offerings -->
+        <!-- Offerings Table -->
         <div class="card shadow-sm">
-            <div class="card-header bg-dark text-white">Current Offerings</div>
+            <div class="card-header bg-white"><strong>Current Offerings</strong></div>
             <div class="card-body p-0">
                 <table class="table table-striped mb-0">
                     <thead>
                         <tr>
                             <th>ID</th>
-                            <th>Course Code</th>
+                            <th>Course</th>
                             <th>Section</th>
                             <th>Term</th>
-                            <th>Schedule</th>
+                            <th>Days</th>
+                            <th>Time Slot</th>
                             <th>Capacity</th>
                             <th>Action</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for item in offerings %}
+                        {% for offering in offerings %}
                         <tr>
-                            <td>{{ item.id }}</td>
-                            <td><strong>{{ item.course_code }}</strong></td>
-                            <td>{{ item.section }}</td>
-                            <td>{{ item.term }}</td>
-                            <td>{{ item.schedule }}</td>
-                            <td>{{ item.capacity }}</td>
+                            <td>{{ offering.id }}</td>
+                            <td><strong>{{ offering.course_code }}</strong></td>
+                            <td>{{ offering.section }}</td>
+                            <td>{{ offering.term }}</td>
+                            <td>{{ offering.days }}</td>
+                            <td>{{ offering.start_time }} - {{ offering.end_time }}</td>
+                            <td>{{ offering.capacity }}</td>
                             <td>
-                                <a href="{{ url_for('admin.delete_offering', offering_id=item.id) }}" class="btn btn-danger btn-sm">Delete</a>
+                                <a href="{{ url_for('admin.edit_offering_page', offering_id=offering.id) }}" class="btn btn-warning btn-sm me-1">Edit</a>
+                                <form action="{{ url_for('admin.delete_offering', offering_id=offering.id) }}" method="POST" style="display:inline;">
+                                    <button type="submit" class="btn btn-danger btn-sm" onclick="return confirm('Delete this offering?');">Delete</button>
+                                </form>
                             </td>
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="7" class="text-center">No offerings created yet.</td>
+                            <td colspan="8" class="text-center p-3">No offerings available.</td>
                         </tr>
                         {% endfor %}
                     </tbody>
@@ -95,5 +118,6 @@
             </div>
         </div>
     </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

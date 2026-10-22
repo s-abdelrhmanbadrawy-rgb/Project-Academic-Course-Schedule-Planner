@@ -1,75 +1,163 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from functools import wraps
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from models.admin_models import CourseModel, OfferingModel, PrerequisiteModel
 
 admin_bp = Blueprint('admin', __name__, template_folder='../views')
 
+def admin_required(f):
+    @wraps(f)
+    def decorated_function(*args, **kwargs):
+        if not session.get('is_admin', True):
+            flash("Access denied! Admin privileges required.", "danger")
+            return redirect(url_for('admin.admin_dashboard'))
+        return f(*args, **kwargs)
+    return decorated_function
+
+
 # --- FR-17: Course Management ---
 @admin_bp.route('/')
+@admin_required
 def admin_dashboard():
     return render_template('admin/courses.html', courses=CourseModel.get_all_courses())
 
 @admin_bp.route('/courses/add', methods=['POST'])
+@admin_required
 def add_course():
-    code = request.form.get('code')
-    name = request.form.get('name')
-    credits = request.form.get('credits')
-    department = request.form.get('department')
-
-    success, message = CourseModel.add_course(code, name, credits, department)
+    success, message = CourseModel.add_course(
+        request.form.get('code'),
+        request.form.get('name'),
+        request.form.get('credits'),
+        request.form.get('department')
+    )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.admin_dashboard'))
 
-@admin_bp.route('/courses/delete/<code>')
+@admin_bp.route('/courses/edit/<code>', methods=['GET'])
+@admin_required
+def edit_course_page(code):
+    course = CourseModel.get_course_by_code(code)
+    if not course:
+        flash("Course not found.", "danger")
+        return redirect(url_for('admin.admin_dashboard'))
+    return render_template('admin/edit_course.html', course=course)
+
+@admin_bp.route('/courses/edit/<code>', methods=['POST'])
+@admin_required
+def update_course(code):
+    success, message = CourseModel.update_course(
+        code,
+        request.form.get('name'),
+        request.form.get('credits'),
+        request.form.get('department')
+    )
+    flash(message, 'success' if success else 'danger')
+    if success:
+        return redirect(url_for('admin.admin_dashboard'))
+    return redirect(url_for('admin.edit_course_page', code=code))
+
+@admin_bp.route('/courses/delete/<code>', methods=['POST'])
+@admin_required
 def delete_course(code):
-    CourseModel.delete_course(code)
-    flash("Course deleted successfully!", "info")
+    success, message = CourseModel.delete_course(code)
+    flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.admin_dashboard'))
 
 
 # --- FR-18: Course Offerings ---
 @admin_bp.route('/offerings')
+@admin_required
 def manage_offerings():
-    courses = CourseModel.get_all_courses()
-    offerings = OfferingModel.get_all_offerings()
-    return render_template('admin/offerings.html', courses=courses, offerings=offerings)
+    return render_template('admin/offerings.html', courses=CourseModel.get_all_courses(), offerings=OfferingModel.get_all_offerings())
 
 @admin_bp.route('/offerings/add', methods=['POST'])
+@admin_required
 def add_offering():
-    course_code = request.form.get('course_code')
-    section = request.form.get('section')
-    term = request.form.get('term')
-    schedule = request.form.get('schedule')
-    capacity = request.form.get('capacity')
-
-    success, message = OfferingModel.add_offering(course_code, section, term, schedule, capacity)
+    success, message = OfferingModel.add_offering(
+        request.form.get('course_code'),
+        request.form.get('section'),
+        request.form.get('term'),
+        request.form.get('days'),
+        request.form.get('start_time'),
+        request.form.get('end_time'),
+        request.form.get('capacity')
+    )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_offerings'))
 
-@admin_bp.route('/offerings/delete/<int:offering_id>')
+@admin_bp.route('/offerings/edit/<int:offering_id>', methods=['GET'])
+@admin_required
+def edit_offering_page(offering_id):
+    offering = OfferingModel.get_offering_by_id(offering_id)
+    if not offering:
+        flash("Offering not found.", "danger")
+        return redirect(url_for('admin.manage_offerings'))
+    return render_template('admin/edit_offering.html', offering=offering)
+
+@admin_bp.route('/offerings/edit/<int:offering_id>', methods=['POST'])
+@admin_required
+def update_offering(offering_id):
+    success, message = OfferingModel.update_offering(
+        offering_id,
+        request.form.get('section'),
+        request.form.get('term'),
+        request.form.get('days'),
+        request.form.get('start_time'),
+        request.form.get('end_time'),
+        request.form.get('capacity')
+    )
+    flash(message, 'success' if success else 'danger')
+    if success:
+        return redirect(url_for('admin.manage_offerings'))
+    return redirect(url_for('admin.edit_offering_page', offering_id=offering_id))
+
+@admin_bp.route('/offerings/delete/<int:offering_id>', methods=['POST'])
+@admin_required
 def delete_offering(offering_id):
-    OfferingModel.delete_offering(offering_id)
-    flash("Offering deleted successfully!", "info")
+    success, message = OfferingModel.delete_offering(offering_id)
+    flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_offerings'))
 
 
 # --- FR-19: Prerequisites Management ---
 @admin_bp.route('/prerequisites')
+@admin_required
 def manage_prerequisites():
-    courses = CourseModel.get_all_courses()
-    prereqs = PrerequisiteModel.get_all_prerequisites()
-    return render_template('admin/prerequisites.html', courses=courses, prereqs=prereqs)
+    return render_template('admin/prerequisites.html', courses=CourseModel.get_all_courses(), prereqs=PrerequisiteModel.get_all_prerequisites())
 
 @admin_bp.route('/prerequisites/add', methods=['POST'])
+@admin_required
 def add_prerequisite():
-    course_code = request.form.get('course_code')
-    prereq_code = request.form.get('prereq_code')
-
-    success, message = PrerequisiteModel.add_prerequisite(course_code, prereq_code)
+    success, message = PrerequisiteModel.add_prerequisite(
+        request.form.get('course_code'),
+        request.form.get('prereq_code')
+    )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_prerequisites'))
 
-@admin_bp.route('/prerequisites/delete/<int:prereq_id>')
+@admin_bp.route('/prerequisites/edit/<int:prereq_id>', methods=['GET'])
+@admin_required
+def edit_prerequisite_page(prereq_id):
+    prereq = PrerequisiteModel.get_prerequisite_by_id(prereq_id)
+    if not prereq:
+        flash("Prerequisite relation not found.", "danger")
+        return redirect(url_for('admin.manage_prerequisites'))
+    return render_template('admin/edit_prerequisite.html', prereq=prereq, courses=CourseModel.get_all_courses())
+
+@admin_bp.route('/prerequisites/edit/<int:prereq_id>', methods=['POST'])
+@admin_required
+def update_prerequisite(prereq_id):
+    success, message = PrerequisiteModel.update_prerequisite(
+        prereq_id,
+        request.form.get('prereq_code')
+    )
+    flash(message, 'success' if success else 'danger')
+    if success:
+        return redirect(url_for('admin.manage_prerequisites'))
+    return redirect(url_for('admin.edit_prerequisite_page', prereq_id=prereq_id))
+
+@admin_bp.route('/prerequisites/delete/<int:prereq_id>', methods=['POST'])
+@admin_required
 def delete_prerequisite(prereq_id):
-    PrerequisiteModel.delete_prerequisite(prereq_id)
-    flash("Prerequisite deleted successfully!", "info")
+    success, message = PrerequisiteModel.delete_prerequisite(prereq_id)
+    flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_prerequisites'))
