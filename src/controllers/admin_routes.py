@@ -1,17 +1,8 @@
-from functools import wraps
-from flask import Blueprint, render_template, request, redirect, url_for, flash, session
+from flask import Blueprint, render_template, request, redirect, url_for, flash
 from models.admin_models import CourseModel, OfferingModel, PrerequisiteModel
+from auth import admin_required
 
 admin_bp = Blueprint('admin', __name__, template_folder='../views')
-
-def admin_required(f):
-    @wraps(f)
-    def decorated_function(*args, **kwargs):
-        if not session.get('is_admin', True):
-            flash("Access denied! Admin privileges required.", "danger")
-            return redirect(url_for('admin.admin_dashboard'))
-        return f(*args, **kwargs)
-    return decorated_function
 
 
 # --- FR-17: Course Management ---
