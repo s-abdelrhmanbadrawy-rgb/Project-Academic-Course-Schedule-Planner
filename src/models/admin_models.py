@@ -1,28 +1,9 @@
-courses_db = [
-    {"code": "CSAI 203", "name": "Software Engineering", "credits": 3, "department": "Computer Science"},
-    {"code": "CSAI 201", "name": "Data Structures", "credits": 3, "department": "Computer Science"}
-]
+import collections
+from db import get_db_connection
 
-offerings_db = [
-    {
-        "id": 1, 
-        "course_code": "CSAI 203", 
-        "section": "S1", 
-        "term": "Fall 2026", 
-        "days": "ST",           # Sun / Tue
-        "start_time": "10:00", 
-        "end_time": "11:30", 
-        "capacity": 30
-    }
-]
-
-prerequisites_db = [
-    {"id": 1, "course_code": "CSAI 203", "prereq_code": "CSAI 201"}
-]
-
-# Stub function to integrate with Team Member (FR-11 / Timetable Module)
+# Stub function to integrate with Timetable Module (FR-11)
 def is_offering_in_any_timetable(offering_id):
-    # Currently returns False as a stub until integration with SQLite/Timetable db
+    # Stub function returning False until full Timetable database integration
     return False
 
 
@@ -45,15 +26,18 @@ class CourseModel:
 
     @staticmethod
     def get_all_courses():
-        return courses_db
+        conn = get_db_connection()
+        courses = conn.execute("SELECT * FROM courses").fetchall()
+        conn.close()
+        return [dict(c) for c in courses]
 
     @staticmethod
     def get_course_by_code(code):
         code = (code or "").strip().upper()
-        for course in courses_db:
-            if course['code'] == code:
-                return course
-        return None
+        conn = get_db_connection()
+        course = conn.execute("SELECT * FROM courses WHERE code = ?", (code,)).fetchone()
+        conn.close()
+        return dict(course) if course else None
 
     @staticmethod
     def add_course(code, name, credits, department):
@@ -67,16 +51,18 @@ class CourseModel:
         if not is_valid:
             return False, msg
 
-        for course in courses_db:
-            if course['code'] == code:
-                return False, "Course code already exists!"
+        conn = get_db_connection()
+        existing = conn.execute("SELECT code FROM courses WHERE code = ?", (code,)).fetchone()
+        if existing:
+            conn.close()
+            return False, "Course code already exists!"
 
-        courses_db.append({
-            "code": code,
-            "name": (name or "").strip(),
-            "credits": parsed_credits,
-            "department": department
-        })
+        conn.execute(
+            "INSERT INTO courses (code, name, credits, department) VALUES (?, ?, ?, ?)",
+            (code, (name or "").strip(), parsed_credits, department)
+        )
+        conn.commit()
+        conn.close()
         return True, "Course added successfully!"
 
     @staticmethod
@@ -84,40 +70,60 @@ class CourseModel:
         code = (code or "").strip().upper()
         department = (department or "").strip()
 
-        course = CourseModel.get_course_by_code(code)
+        conn = get_db_connection()
+        course = conn.execute("SELECT code FROM courses WHERE code = ?", (code,)).fetchone()
         if not course:
+            conn.close()
             return False, "Course not found."
 
         is_valid, msg, parsed_credits = CourseModel._validate_course_fields(name, credits)
         if not is_valid:
+            conn.close()
             return False, msg
 
-        course['name'] = (name or "").strip()
-        course['credits'] = parsed_credits
-        course['department'] = department
+        conn.execute(
+            "UPDATE courses SET name = ?, credits = ?, department = ? WHERE code = ?",
+            ((name or "").strip(), parsed_credits, department, code)
+        )
+        conn.commit()
+        conn.close()
         return True, "Course updated successfully!"
 
     @staticmethod
     def delete_course(code):
-        global courses_db
         code = (code or "").strip().upper()
+        conn = get_db_connection()
 
-        for offering in offerings_db:
-            if offering['course_code'] == code:
-                return False, f"Cannot delete course {code} because it has existing course offerings."
+        offering = conn.execute("SELECT id FROM offerings WHERE course_code = ?", (code,)).fetchone()
+        if offering:
+            conn.close()
+            return False, f"Cannot delete course {code} because it has existing course offerings."
 
-        for prereq in prerequisites_db:
-            if prereq['course_code'] == code or prereq['prereq_code'] == code:
-                return False, f"Cannot delete course {code} because it is referenced in prerequisites."
+        prereq = conn.execute(
+            "SELECT course_code FROM prerequisites WHERE course_code = ? OR prereq_code = ?", 
+            (code, code)
+        ).fetchone()
+        if prereq:
+            conn.close()
+            return False, f"Cannot delete course {code} because it is referenced in prerequisites."
 
-        courses_db = [c for c in courses_db if c['code'] != code]
+        conn.execute("DELETE FROM courses WHERE code = ?", (code,))
+        conn.commit()
+        conn.close()
         return True, "Course deleted successfully!"
 
 
 class OfferingModel:
     @staticmethod
     def get_all_offerings():
-        return offerings_db
+        conn = get_db_connection()
+        offerings = conn.execute("""
+            SELECT o.*, c.name as course_name 
+            FROM offerings o
+            LEFT JOIN courses c ON o.course_code = c.code
+        """).fetchall()
+        conn.close()
+        return [dict(o) for o in offerings]
 
     @staticmethod
     def get_offering_by_id(offering_id):
@@ -125,10 +131,11 @@ class OfferingModel:
             offering_id = int(offering_id)
         except (TypeError, ValueError):
             return None
-        for offering in offerings_db:
-            if offering['id'] == offering_id:
-                return offering
-        return None
+
+        conn = get_db_connection()
+        offering = conn.execute("SELECT * FROM offerings WHERE id = ?", (offering_id,)).fetchone()
+        conn.close()
+        return dict(offering) if offering else None
 
     @staticmethod
     def _validate_offering_fields(course_code, section, term, days, start_time, end_time, capacity):
@@ -142,8 +149,11 @@ class OfferingModel:
         if not course_code or not section or not term or not days or not start_time or not end_time:
             return False, "All fields (Course, Section, Term, Days, Start Time, End Time) are required.", None
 
-        course_exists = any(c['code'] == course_code for c in courses_db)
-        if not course_exists:
+        conn = get_db_connection()
+        course = conn.execute("SELECT code FROM courses WHERE code = ?", (course_code,)).fetchone()
+        conn.close()
+
+        if not course:
             return False, "Selected course does not exist.", None
 
         if start_time >= end_time:
@@ -167,17 +177,15 @@ class OfferingModel:
         if not is_valid:
             return False, msg
 
-        new_id = max((o["id"] for o in offerings_db), default=0) + 1
-        offerings_db.append({
-            "id": new_id,
-            "course_code": (course_code or "").strip().upper(),
-            "section": (section or "").strip(),
-            "term": (term or "").strip(),
-            "days": (days or "").strip(),
-            "start_time": (start_time or "").strip(),
-            "end_time": (end_time or "").strip(),
-            "capacity": parsed_capacity
-        })
+        conn = get_db_connection()
+        conn.execute(
+            """INSERT INTO offerings (course_code, section, term, days, start_time, end_time, capacity)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            ((course_code or "").strip().upper(), (section or "").strip(), (term or "").strip(),
+             (days or "").strip(), (start_time or "").strip(), (end_time or "").strip(), parsed_capacity)
+        )
+        conn.commit()
+        conn.close()
         return True, "Offering added successfully!"
 
     @staticmethod
@@ -192,17 +200,20 @@ class OfferingModel:
         if not is_valid:
             return False, msg
 
-        offering['section'] = (section or "").strip()
-        offering['term'] = (term or "").strip()
-        offering['days'] = (days or "").strip()
-        offering['start_time'] = (start_time or "").strip()
-        offering['end_time'] = (end_time or "").strip()
-        offering['capacity'] = parsed_capacity
+        conn = get_db_connection()
+        conn.execute(
+            """UPDATE offerings 
+               SET section = ?, term = ?, days = ?, start_time = ?, end_time = ?, capacity = ? 
+               WHERE id = ?""",
+            ((section or "").strip(), (term or "").strip(), (days or "").strip(),
+             (start_time or "").strip(), (end_time or "").strip(), parsed_capacity, int(offering_id))
+        )
+        conn.commit()
+        conn.close()
         return True, "Offering updated successfully!"
 
     @staticmethod
     def delete_offering(offering_id):
-        global offerings_db
         try:
             offering_id = int(offering_id)
         except (TypeError, ValueError):
@@ -211,14 +222,25 @@ class OfferingModel:
         if is_offering_in_any_timetable(offering_id):
             return False, "Cannot delete offering because it is currently part of a saved timetable."
 
-        offerings_db = [o for o in offerings_db if o['id'] != offering_id]
+        conn = get_db_connection()
+        offering = conn.execute("SELECT id FROM offerings WHERE id = ?", (offering_id,)).fetchone()
+        if not offering:
+            conn.close()
+            return False, "Offering not found."
+
+        conn.execute("DELETE FROM offerings WHERE id = ?", (offering_id,))
+        conn.commit()
+        conn.close()
         return True, "Offering deleted successfully!"
 
 
 class PrerequisiteModel:
     @staticmethod
     def get_all_prerequisites():
-        return prerequisites_db
+        conn = get_db_connection()
+        prereqs = conn.execute("SELECT * FROM prerequisites").fetchall()
+        conn.close()
+        return [dict(p) for p in prereqs]
 
     @staticmethod
     def get_prerequisite_by_id(prereq_id):
@@ -226,27 +248,48 @@ class PrerequisiteModel:
             prereq_id = int(prereq_id)
         except (TypeError, ValueError):
             return None
-        for item in prerequisites_db:
-            if item['id'] == prereq_id:
-                return item
-        return None
+
+        conn = get_db_connection()
+        prereq = conn.execute("SELECT * FROM prerequisites WHERE id = ?", (prereq_id,)).fetchone()
+        conn.close()
+        return dict(prereq) if prereq else None
 
     @staticmethod
-    def _has_circular_dependency(course_code, prereq_code, ignore_id=None):
-        visited = set()
-        queue = [prereq_code]
+    def _has_circular_dependency(course_code, prereq_code, ignore_id=None, conn=None):
+        should_close = False
+        if conn is None:
+            conn = get_db_connection()
+            should_close = True
+
+        queue = collections.deque([prereq_code])
+        visited = {prereq_code}
 
         while queue:
-            current = queue.pop(0)
-            if current == course_code:
+            curr = queue.popleft()
+            if curr == course_code:
+                if should_close:
+                    conn.close()
                 return True
-            visited.add(current)
-            for item in prerequisites_db:
-                if ignore_id is not None and item['id'] == ignore_id:
-                    continue
-                if item['course_code'] == current and item['prereq_code'] not in visited:
-                    queue.append(item['prereq_code'])
 
+            if ignore_id is not None:
+                rows = conn.execute(
+                    "SELECT prereq_code FROM prerequisites WHERE course_code = ? AND id != ?", 
+                    (curr, ignore_id)
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT prereq_code FROM prerequisites WHERE course_code = ?", 
+                    (curr,)
+                ).fetchall()
+
+            for row in rows:
+                next_p = row['prereq_code']
+                if next_p not in visited:
+                    visited.add(next_p)
+                    queue.append(next_p)
+
+        if should_close:
+            conn.close()
         return False
 
     @staticmethod
@@ -257,28 +300,36 @@ class PrerequisiteModel:
         if not course_code or not prereq_code:
             return False, "Both Course and Prerequisite Course are required."
 
-        course_exists = any(c['code'] == course_code for c in courses_db)
-        prereq_exists = any(c['code'] == prereq_code for c in courses_db)
+        conn = get_db_connection()
+        c1 = conn.execute("SELECT code FROM courses WHERE code = ?", (course_code,)).fetchone()
+        c2 = conn.execute("SELECT code FROM courses WHERE code = ?", (prereq_code,)).fetchone()
 
-        if not course_exists or not prereq_exists:
+        if not c1 or not c2:
+            conn.close()
             return False, "One or both selected courses do not exist."
 
         if course_code == prereq_code:
+            conn.close()
             return False, "A course cannot be a prerequisite of itself!"
 
-        for item in prerequisites_db:
-            if item['course_code'] == course_code and item['prereq_code'] == prereq_code:
-                return False, "This prerequisite relation already exists!"
+        existing = conn.execute(
+            "SELECT id FROM prerequisites WHERE course_code = ? AND prereq_code = ?",
+            (course_code, prereq_code)
+        ).fetchone()
+        if existing:
+            conn.close()
+            return False, "This prerequisite relation already exists!"
 
-        if PrerequisiteModel._has_circular_dependency(course_code, prereq_code):
+        if PrerequisiteModel._has_circular_dependency(course_code, prereq_code, conn=conn):
+            conn.close()
             return False, f"Cannot add dependency! Doing so creates a circular loop ({course_code} -> {prereq_code})."
 
-        new_id = max((p["id"] for p in prerequisites_db), default=0) + 1
-        prerequisites_db.append({
-            "id": new_id,
-            "course_code": course_code,
-            "prereq_code": prereq_code
-        })
+        conn.execute(
+            "INSERT INTO prerequisites (course_code, prereq_code) VALUES (?, ?)",
+            (course_code, prereq_code)
+        )
+        conn.commit()
+        conn.close()
         return True, "Prerequisite added successfully!"
 
     @staticmethod
@@ -293,25 +344,45 @@ class PrerequisiteModel:
         if not new_prereq_code:
             return False, "Prerequisite course is required."
 
-        prereq_exists = any(c['code'] == new_prereq_code for c in courses_db)
+        conn = get_db_connection()
+        prereq_exists = conn.execute("SELECT code FROM courses WHERE code = ?", (new_prereq_code,)).fetchone()
         if not prereq_exists:
+            conn.close()
             return False, "Selected prerequisite course does not exist."
 
         if course_code == new_prereq_code:
+            conn.close()
             return False, "A course cannot be a prerequisite of itself!"
 
-        for item in prerequisites_db:
-            if item['id'] != int(prereq_id) and item['course_code'] == course_code and item['prereq_code'] == new_prereq_code:
-                return False, "This prerequisite relation already exists!"
+        existing = conn.execute(
+            "SELECT id FROM prerequisites WHERE id != ? AND course_code = ? AND prereq_code = ?",
+            (int(prereq_id), course_code, new_prereq_code)
+        ).fetchone()
+        if existing:
+            conn.close()
+            return False, "This prerequisite relation already exists!"
 
-        if PrerequisiteModel._has_circular_dependency(course_code, new_prereq_code, ignore_id=int(prereq_id)):
+        if PrerequisiteModel._has_circular_dependency(course_code, new_prereq_code, ignore_id=int(prereq_id), conn=conn):
+            conn.close()
             return False, f"Cannot update dependency! Doing so creates a circular loop ({course_code} -> {new_prereq_code})."
 
-        prereq_item['prereq_code'] = new_prereq_code
+        conn.execute(
+            "UPDATE prerequisites SET prereq_code = ? WHERE id = ?",
+            (new_prereq_code, int(prereq_id))
+        )
+        conn.commit()
+        conn.close()
         return True, "Prerequisite relation updated successfully!"
 
     @staticmethod
     def delete_prerequisite(prereq_id):
-        global prerequisites_db
-        prerequisites_db = [p for p in prerequisites_db if p['id'] != int(prereq_id)]
+        try:
+            prereq_id = int(prereq_id)
+        except (TypeError, ValueError):
+            return False, "Invalid Prerequisite ID."
+
+        conn = get_db_connection()
+        conn.execute("DELETE FROM prerequisites WHERE id = ?", (prereq_id,))
+        conn.commit()
+        conn.close()
         return True, "Prerequisite deleted successfully!"
