@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Generated Schedules</h2>
+        <a href="{{ url_for('student.search_courses') }}" class="btn btn-outline-primary">← Back to Course Search</a>
+    </div>
+
+    {% if error %}
+    <div class="alert alert-danger text-center">
+        {{ error }}
+    </div>
+    {% elif schedules %}
+    <div class="alert alert-success">
+        Found <strong>{{ schedules|length }}</strong> valid conflict-free schedule option(s)!
+    </div>
+
+    {% for schedule in schedules %}
+    <div class="card mb-4 border-primary shadow-sm">
+        <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+            <span>Schedule Option #{{ loop.index }}</span>
+            <span class="badge bg-light text-primary fw-bold">Total Courses: {{ schedule|length }}</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover mb-0 align-middle">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Section</th>
+                            <th>Days</th>
+                            <th>Time</th>
+                            <th>Credits</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in schedule %}
+                        <tr>
+                            <td><strong>{{ item.course_code }}</strong></td>
+                            <td>{{ item.course_name }}</td>
+                            <td><span class="badge bg-secondary">{{ item.section }}</span></td>
+                            <td>{{ item.days }}</td>
+                            <td>{{ item.start_time }} - {{ item.end_time }}</td>
+                            <td><span class="badge bg-info text-dark">{{ item.credits }}</span></td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        <!-- Footer يحتوي على زرار الحفظ والاختيار -->
+        <div class="card-footer bg-white text-end py-2">
+            <form action="{{ url_for('student.save_schedule') }}" method="POST" class="d-inline">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                {% for item in schedule %}
+                    <input type="hidden" name="offering_ids" value="{{ item.offering_id }}">
+                {% endfor %}
+                <button type="submit" class="btn btn-success fw-bold">
+                    Select & Save This Schedule 💾
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% else %}
+    <div class="alert alert-warning text-center">
+        No valid conflict-free schedules could be generated with the selected section combinations. Try selecting different sections or times.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

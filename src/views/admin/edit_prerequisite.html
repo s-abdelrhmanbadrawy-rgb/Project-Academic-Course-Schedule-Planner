@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Prerequisite - Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2>Edit Prerequisite Relationship #{{ prereq.id }}</h2>
+    <a href="{{ url_for('admin.manage_prerequisites') }}" class="btn btn-secondary btn-sm">Back to Prerequisites</a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-header bg-white"><strong>Update Prerequisite Details</strong></div>
+    <div class="card-body">
+        <form action="{{ url_for('admin.update_prerequisite', prereq_id=prereq.id) }}" method="POST" class="row g-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="col-md-6">
+                <label class="form-label">Target Course Code</label>
+                <input type="text" class="form-control" value="{{ prereq.course_code }}" disabled>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Prerequisite Course</label>
+                <select name="prereq_code" class="form-select" required>
+                    {% for course in courses %}
+                        {% if course.code != prereq.course_code %}
+                            <option value="{{ course.code }}" {% if course.code == prereq.prereq_code %}selected{% endif %}>
+                                {{ course.code }} - {{ course.name }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-12 mt-4">
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+                <a href="{{ url_for('admin.manage_prerequisites') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

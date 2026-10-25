@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block title %}Instructor Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>👨‍🏫 Instructor Portal - Assigned Courses</h2>
+        <span class="badge bg-primary fs-6">Welcome, Dr. {{ session.get('full_name', 'Doctor') }}</span>
+    </div>
+
+    {% if courses %}
+    <div class="row g-4">
+        {% for c in courses %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 shadow-sm border-0">
+                <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between">
+                    <span>{{ c.course_code }}</span>
+                    <span class="badge bg-light text-dark">Section S0{{ c.section }}</span>
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title">{{ c.course_name }}</h5>
+                    <p class="card-text text-muted mb-2">
+                        <strong>Term:</strong> {{ c.term }}<br>
+                        <strong>Days:</strong> {{ c.days }}<br>
+                        <strong>Time:</strong> {{ c.start_time }} - {{ c.end_time }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center mt-3">
+                        <span class="badge bg-info text-dark fs-6">🎓 Enrolled: {{ c.enrolled_count }} / {{ c.capacity }}</span>
+                        <a href="{{ url_for('instructor.course_details', offering_id=c.offering_id) }}" class="btn btn-outline-primary btn-sm fw-bold">Manage Students 📝</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center p-4">
+        <h4>No courses assigned to you yet!</h4>
+        <p class="mb-0">Please contact the system administrator to assign course offerings to your account.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

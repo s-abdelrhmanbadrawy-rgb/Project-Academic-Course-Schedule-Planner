@@ -1,5 +1,5 @@
 from flask import Blueprint, render_template, request, redirect, url_for, flash
-from models.admin_models import CourseModel, OfferingModel, PrerequisiteModel
+from models.admin_models import CourseModel, OfferingModel, PrerequisiteModel, StudentManagementModel
 from auth import admin_required
 
 admin_bp = Blueprint('admin', __name__, template_folder='../views')
@@ -58,7 +58,15 @@ def delete_course(code):
 @admin_bp.route('/offerings')
 @admin_required
 def manage_offerings():
-    return render_template('admin/offerings.html', courses=CourseModel.get_all_courses(), offerings=OfferingModel.get_all_offerings())
+    instructors = StudentManagementModel.get_users_by_role('instructor')
+    # عرض الكورسات غير المطروحة فقط لمنع التشتت عند إضافة offering جديد
+    unoffered_courses = CourseModel.get_unoffered_courses()
+    return render_template(
+        'admin/offerings.html', 
+        courses=unoffered_courses, 
+        offerings=OfferingModel.get_all_offerings(),
+        instructors=instructors
+    )
 
 @admin_bp.route('/offerings/add', methods=['POST'])
 @admin_required
@@ -70,7 +78,8 @@ def add_offering():
         request.form.get('days'),
         request.form.get('start_time'),
         request.form.get('end_time'),
-        request.form.get('capacity')
+        request.form.get('capacity'),
+        request.form.get('instructor_id')
     )
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_offerings'))
@@ -82,7 +91,9 @@ def edit_offering_page(offering_id):
     if not offering:
         flash("Offering not found.", "danger")
         return redirect(url_for('admin.manage_offerings'))
-    return render_template('admin/edit_offering.html', offering=offering)
+    
+    instructors = StudentManagementModel.get_users_by_role('instructor')
+    return render_template('admin/edit_offering.html', offering=offering, instructors=instructors)
 
 @admin_bp.route('/offerings/edit/<int:offering_id>', methods=['POST'])
 @admin_required
@@ -94,7 +105,8 @@ def update_offering(offering_id):
         request.form.get('days'),
         request.form.get('start_time'),
         request.form.get('end_time'),
-        request.form.get('capacity')
+        request.form.get('capacity'),
+        request.form.get('instructor_id')
     )
     flash(message, 'success' if success else 'danger')
     if success:
@@ -152,3 +164,27 @@ def delete_prerequisite(prereq_id):
     success, message = PrerequisiteModel.delete_prerequisite(prereq_id)
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_prerequisites'))
+
+
+# --- Accounts Management (Students & Instructors) ---
+@admin_bp.route('/students')
+@admin_required
+def manage_students():
+    students = StudentManagementModel.get_users_by_role('student')
+    instructors = StudentManagementModel.get_users_by_role('instructor')
+    return render_template('admin/students.html', students=students, instructors=instructors)
+
+@admin_bp.route('/students/status/<int:user_id>', methods=['POST'])
+@admin_required
+def update_student_status(user_id):
+    new_status = request.form.get('status')
+    success, message = StudentManagementModel.update_student_status(user_id, new_status)
+    flash(message, 'success' if success else 'danger')
+    return redirect(url_for('admin.manage_students'))
+
+@admin_bp.route('/students/delete/<int:user_id>', methods=['POST'])
+@admin_required
+def delete_student(user_id):
+    success, message = StudentManagementModel.delete_student(user_id)
+    flash(message, 'success' if success else 'danger')
+    return redirect(url_for('admin.manage_students'))

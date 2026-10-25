@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Course Info - {{ course.course_code }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📚 Course Information</h2>
+        <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-secondary">← Back to Schedule</a>
+    </div>
+
+    <div class="row g-4 mb-5">
+        <!-- Main Details Card -->
+        <div class="col-md-8">
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-primary text-white fw-bold d-flex justify-content-between align-items-center">
+                    <span class="fs-5">{{ course.course_code }} - {{ course.course_name }}</span>
+                    <span class="badge bg-light text-dark">Section S0{{ course.section }}</span>
+                </div>
+                <div class="card-body p-4">
+                    <table class="table table-borderless fs-6 mb-0">
+                        <tbody>
+                            <tr>
+                                <th style="width: 35%;" class="text-secondary">Department:</th>
+                                <td><span class="badge bg-info text-dark fs-6">{{ course.department or 'N/A' }}</span></td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Credit Hours:</th>
+                                <td><strong>{{ course.credits }} Credits</strong></td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Semester / Term:</th>
+                                <td>{{ course.term }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Schedule Days:</th>
+                                <td>{{ course.days }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Class Time:</th>
+                                <td>{{ course.start_time }} - {{ course.end_time }}</td>
+                            </tr>
+                            <tr>
+                                <th class="text-secondary">Instructor / Doctor:</th>
+                                <td>
+                                    {% if course.instructor_name %}
+                                        <strong class="text-primary">Dr. {{ course.instructor_name }}</strong>
+                                        {% if course.instructor_email %}
+                                            <br><small class="text-muted">({{ course.instructor_email }})</small>
+                                        {% endif %}
+                                    {% else %}
+                                        <span class="text-muted">TBA</span>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grade & Action Card -->
+        <div class="col-md-4">
+            <!-- Final Grade Box -->
+            <div class="card shadow-sm border-0 mb-4 text-center">
+                <div class="card-header bg-dark text-white fw-bold">Final Grade</div>
+                <div class="card-body py-4">
+                    {% if course.grade and course.grade != 'N/A' %}
+                        <h1 class="display-3 fw-bold text-success mb-0">{{ course.grade }}</h1>
+                        <small class="text-muted">Grade assigned by instructor</small>
+                    {% else %}
+                        <h3 class="text-secondary fw-bold my-2">N/A</h3>
+                        <small class="text-muted">Not graded yet</small>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Drop Course Box -->
+            <div class="card shadow-sm border-0">
+                <div class="card-header bg-danger text-white fw-bold text-center">Course Actions</div>
+                <div class="card-body text-center p-3">
+                    <p class="text-muted small mb-3">Dropping this course will remove it from your registered weekly schedule.</p>
+                    <form action="{{ url_for('student.drop_course') }}" method="POST" onsubmit="return confirm('Are you sure you want to drop {{ course.course_code }}?');">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                        <input type="hidden" name="offering_id" value="{{ course.offering_id }}"/>
+                        <button type="submit" class="btn btn-outline-danger w-100 fw-bold">Drop Course 🗑️</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

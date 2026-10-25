@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}My Timetable Schedule{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3 mt-3">
+    <h2>Weekly Class Schedule ({{ selected_term }})</h2>
+    
+    <!-- Semester Selector -->
+    <div class="d-flex align-items-center gap-2">
+        <form method="GET" action="{{ url_for('student.view_schedule') }}" class="d-flex align-items-center gap-2">
+            <label class="fw-bold text-nowrap">Semester:</label>
+            <select name="term" class="form-select form-select-sm" onchange="this.form.submit()">
+                <option value="FALL" {% if selected_term == 'FALL' %}selected{% endif %}>Fall</option>
+                <option value="SPRING" {% if selected_term == 'SPRING' %}selected{% endif %}>Spring</option>
+                <option value="SUMMER" {% if selected_term == 'SUMMER' %}selected{% endif %}>Summer</option>
+            </select>
+        </form>
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print Schedule 🖨️</button>
+    </div>
+</div>
+
+{% if schedule_items %}
+<div class="card shadow-sm mb-4">
+    <div class="card-body p-2">
+        <div class="table-responsive">
+            <table class="table table-bordered text-center align-middle mb-0" style="min-width: 800px;">
+                <thead class="table-dark">
+                    <tr>
+                        <th style="width: 10%;">Time</th>
+                        <th>Sun</th>
+                        <th>Mon</th>
+                        <th>Tue</th>
+                        <th>Wed</th>
+                        <th>Thu</th>
+                        <th>Fri</th>
+                        <th>Sat</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% set times = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00', '18:00'] %}
+                    {% set days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] %}
+
+                    {% for t in times %}
+                    <tr>
+                        <td class="fw-bold bg-light align-middle text-muted small">{{ t }}</td>
+                        {% for d in days %}
+                            <td class="align-middle p-1" style="height: 55px;">
+                                {% for item in schedule_items %}
+                                    {% if d in item.days and item.start_time <= t and item.end_time > t %}
+                                        <a href="{{ url_for('student.course_info', offering_id=item.offering_id) }}" class="text-decoration-none">
+                                            <div class="p-1 rounded bg-info bg-opacity-25 border border-info shadow-sm h-100">
+                                                <div class="fw-bold text-primary small">{{ item.course_code }}</div>
+                                                <div class="text-dark extra-small" style="font-size: 0.75rem;">Sec S0{{ item.section }}</div>
+                                                {% if item.instructor_name %}
+                                                    <div class="fw-bold text-dark extra-small" style="font-size: 0.7rem;">Dr. {{ item.instructor_name }}</div>
+                                                {% else %}
+                                                    <div class="text-muted extra-small" style="font-size: 0.7rem;">TBA</div>
+                                                {% endif %}
+                                                <div class="text-muted extra-small" style="font-size: 0.7rem;">{{ item.start_time }}-{{ item.end_time }}</div>
+                                            </div>
+                                        </a>
+                                    {% endif %}
+                                {% endfor %}
+                            </td>
+                        {% endfor %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Registered Credits & GPA Section below Timetable -->
+<div class="card shadow-sm border-primary mb-4 bg-light">
+    <div class="card-body">
+        <div class="row text-center align-items-center">
+            <div class="col-md-3 border-end">
+                <h6 class="text-muted mb-1">Registered Credits</h6>
+                <h3 class="fw-bold text-primary mb-0">{{ total_credits }} Hrs</h3>
+                <small class="text-muted">Max Allowed: {{ gpa_stats.max_allowed_credits }} Hrs</small>
+            </div>
+            <div class="col-md-3 border-end">
+                <h6 class="text-muted mb-1">Semester GPA ({{ selected_term }})</h6>
+                <h3 class="fw-bold text-info mb-0">{{ gpa_stats.sgpa }}</h3>
+            </div>
+            <div class="col-md-3 border-end">
+                <h6 class="text-muted mb-1">Cumulative GPA (CGPA)</h6>
+                <h3 class="fw-bold {% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}text-danger{% else %}text-success{% endif %} mb-0">
+                    {{ gpa_stats.cgpa }}
+                </h3>
+            </div>
+            <div class="col-md-3">
+                <h6 class="text-muted mb-1">Academic Status</h6>
+                {% if gpa_stats.total_graded_credits == 0 %}
+                    <span class="badge bg-secondary fs-6">New Student</span>
+                {% elif gpa_stats.cgpa < 2.0 %}
+                    <span class="badge bg-danger fs-6">Academic Warning ⚠️</span>
+                {% else %}
+                    <span class="badge bg-success fs-6">Good Standing ✅</span>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+{% else %}
+<div class="alert alert-info text-center p-4 mt-3 shadow-sm">
+    <h4 class="alert-heading mb-2">No Registered Courses for {{ selected_term }} Semester!</h4>
+    <p class="mb-3">Please select your preferred course offerings for {{ selected_term }} and save your schedule.</p>
+    <a href="{{ url_for('student.search_courses', term=selected_term) }}" class="btn btn-primary fw-bold">Select Courses for {{ selected_term }}</a>
+</div>
+{% endif %}
+{% endblock %}
