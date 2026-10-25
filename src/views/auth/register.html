@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}Register{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5 mb-5">
+    <div class="col-md-6">
+        <div class="card shadow-sm">
+            <div class="card-header bg-primary text-white text-center">
+                <h4 class="mb-0 fw-bold">Create New Account</h4>
+            </div>
+            <div class="card-body p-4">
+                <form method="POST" action="{{ url_for('auth.register') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                    <div class="mb-3">
+                        <label for="full_name" class="form-label fw-bold">Full Name</label>
+                        <input type="text" class="form-control" id="full_name" name="full_name" required placeholder="Enter unique full name">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="email" class="form-label fw-bold">Email Address</label>
+                        <input type="email" class="form-control" id="email" name="email" required placeholder="e.g. user@example.com">
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="role" class="form-label fw-bold">Account Role</label>
+                        <select class="form-select" id="role" name="role" required onchange="handleRoleChange()">
+                            <option value="student" selected>Student</option>
+                            <option value="instructor">Instructor / Doctor</option>
+                        </select>
+                    </div>
+
+                    <!-- University ID (Appears for Student only) -->
+                    <div class="mb-3" id="universityIdGroup">
+                        <label for="university_id" class="form-label fw-bold">University ID</label>
+                        <input type="text" class="form-control" id="university_id" name="university_id" required placeholder="e.g. 2026001">
+                    </div>
+
+                    <!-- Department / Specialization (Appears for Instructor only) -->
+                    <div class="mb-3" id="deptGroup" style="display: none;">
+                        <label for="department" class="form-label fw-bold">Department / Specialization</label>
+                        <select class="form-select" id="department" name="department">
+                            <option value="CS">Computer Science (CS)</option>
+                            <option value="IS">Information Systems (IS)</option>
+                            <option value="IT">Information Technology (IT)</option>
+                            <option value="AI">Artificial Intelligence (AI)</option>
+                            <option value="DS">Data Science (DS)</option>
+                        </select>
+                    </div>
+
+                    <!-- Security Questions Area -->
+                    <div class="mb-3 border-top pt-3">
+                        <label for="security_question" class="form-label fw-bold text-primary">Security Question (For Password Recovery)</label>
+                        <select class="form-select" id="security_question" name="security_question" required>
+                            <option value="" disabled selected>Select a Question</option>
+                            <option value="What is your mother's maiden name?">What is your mother's maiden name?</option>
+                            <option value="What was the name of your first school?">What was the name of your first school?</option>
+                            <option value="What is your favorite pet's name?">What is your favorite pet's name?</option>
+                            <option value="What city were you born in?">What city were you born in?</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="security_answer" class="form-label fw-bold">Security Answer</label>
+                        <input type="text" class="form-control" id="security_answer" name="security_answer" required placeholder="Your secret answer">
+                    </div>
+
+                    <div class="mb-3 border-top pt-3">
+                        <label for="password" class="form-label fw-bold">Password</label>
+                        <input type="password" class="form-control" id="password" name="password" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="confirm_password" class="form-label fw-bold">Confirm Password</label>
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" required>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Register Account</button>
+                </form>
+                <hr>
+                <p class="text-center mb-0">Already have an account? <a href="{{ url_for('auth.login') }}" class="fw-bold">Log in here</a></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function handleRoleChange() {
+    var role = document.getElementById('role').value;
+    var deptGroup = document.getElementById('deptGroup');
+    var universityIdGroup = document.getElementById('universityIdGroup');
+    var universityIdInput = document.getElementById('university_id');
+
+    if (role === 'instructor') {
+        deptGroup.style.display = 'block';
+        universityIdGroup.style.display = 'none';
+        universityIdInput.removeAttribute('required');
+        universityIdInput.value = '';
+    } else {
+        deptGroup.style.display = 'none';
+        universityIdGroup.style.display = 'block';
+        universityIdInput.setAttribute('required', 'required');
+    }
+}
+
+document.addEventListener("DOMContentLoaded", function() {
+    handleRoleChange();
+});
+</script>
+{% endblock %}

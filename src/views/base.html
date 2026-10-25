@@ -1,82 +1,264 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Academic Scheduling System{% endblock %}</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-{% block title %}Manage Courses - Admin{% endblock %}
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --primary-hover: #4338ca;
+            --secondary-color: #06b6d4;
+            --bg-gradient: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --shadow-sm: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --shadow-lg: 0 20px 25px -5px rgba(0, 0, 0, 0.08);
+            --radius-lg: 16px;
+            --radius-md: 10px;
+        }
 
-{% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Course Management (FR-17)</h2>
-</div>
+        body {
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            color: #1e293b;
+            margin: 0;
+            padding: 0;
+        }
 
-<!-- Add Course Form -->
-<div class="card mb-4 shadow-sm">
-    <div class="card-header bg-white"><strong>Add New Course</strong></div>
-    <div class="card-body">
-        <form action="{{ url_for('admin.add_course') }}" method="POST" class="row g-3">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <div class="col-md-3">
-                <label class="form-label">Course Code</label>
-                <input type="text" name="code" class="form-control" placeholder="e.g. CSAI 203" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Course Name</label>
-                <input type="text" name="name" class="form-control" placeholder="Software Engineering" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Credits</label>
-                <input type="number" name="credits" class="form-control" placeholder="3" min="1" required>
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Department</label>
-                <input type="text" name="department" class="form-control" placeholder="Computer Science" required>
-            </div>
-            <div class="col-12">
-                <button type="submit" class="btn btn-success">Add Course</button>
-            </div>
-        </form>
-    </div>
-</div>
+        /* Full Width Glassmorphism Navbar */
+        .navbar {
+            background: rgba(15, 23, 42, 0.92) !important;
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: var(--shadow-sm);
+            padding: 0.8rem 2rem;
+            width: 100%;
+        }
 
-<!-- Courses Table -->
-<div class="card shadow-sm">
-    <div class="card-header bg-white"><strong>Existing Courses</strong></div>
-    <div class="card-body p-0">
-        {% if courses %}
-        <div class="table-responsive">
-            <table class="table table-striped table-hover mb-0 align-middle">
-                <thead>
-                    <tr>
-                        <th>Code</th>
-                        <th>Name</th>
-                        <th>Credits</th>
-                        <th>Department</th>
-                        <th>Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for course in courses %}
-                    <tr>
-                        <td class="fw-bold">{{ course.code }}</td>
-                        <td>{{ course.name }}</td>
-                        <td><span class="badge bg-info text-dark">{{ course.credits }}</span></td>
-                        <td>{{ course.department }}</td>
-                        <td>
-                            <a href="{{ url_for('admin.edit_course_page', code=course.code) }}" class="btn btn-warning btn-sm me-1">Edit</a>
-                            <form action="{{ url_for('admin.delete_course', code=course.code) }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to delete this course?');">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
-                            </form>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
+        .navbar-brand {
+            font-weight: 800;
+            font-size: 1.35rem;
+            letter-spacing: -0.5px;
+            background: linear-gradient(135deg, #818cf8 0%, #c084fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .nav-link {
+            font-weight: 500;
+            transition: all 0.2s ease;
+            border-radius: var(--radius-md);
+            padding: 0.5rem 1rem !important;
+            color: rgba(255, 255, 255, 0.85) !important;
+        }
+
+        .nav-link:hover {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff !important;
+            transform: translateY(-1px);
+        }
+
+        /* Universal Cards Styling */
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            backdrop-filter: blur(8px);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            overflow: hidden;
+            width: 100%;
+        }
+
+        .card-header {
+            border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color)) !important;
+            color: #ffffff !important;
+            padding: 1.2rem;
+            font-weight: 700;
+        }
+
+        /* Premium Universal Buttons */
+        .btn {
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            padding: 0.6rem 1.3rem;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            border: none;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #4338ca 0%, #2563eb 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(79, 70, 229, 0.35);
+            color: #fff;
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
+            color: #fff;
+        }
+
+        .btn-success:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(16, 185, 129, 0.35);
+            color: #fff;
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            border-radius: var(--radius-md);
+            border: 1.5px solid #cbd5e1;
+            padding: 0.65rem 1rem;
+            font-weight: 500;
+        }
+
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
+        }
+
+        /* Tables Redesign */
+        .table thead th {
+            background: #0f172a !important;
+            color: #f8fafc !important;
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.8px;
+            padding: 1rem;
+            border: none;
+        }
+
+        .table tbody tr:hover {
+            background-color: rgba(79, 70, 229, 0.04) !important;
+        }
+
+        .table td {
+            padding: 0.95rem 1rem;
+            vertical-align: middle;
+        }
+
+        .badge {
+            padding: 0.45em 0.85em;
+            font-weight: 600;
+            border-radius: 6px;
+        }
+
+        /* Fluid layout for full screen fill */
+        .app-content {
+            padding: 0 2rem;
+            width: 100%;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Dynamic Navigation Bar (Full Width) -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4 shadow-sm">
+        <div class="container-fluid px-4">
+            <a class="navbar-brand fw-bold" href="{{ url_for('home') }}">Academic Portal</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    {% if session.get('user_id') %}
+                        {% if session.get('role') == 'admin' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.admin_dashboard') }}">Courses</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.manage_offerings') }}">Offerings</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('admin.manage_prerequisites') }}">Prerequisites</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-warning fw-bold" href="{{ url_for('admin.manage_students') }}">Accounts & Approvals</a>
+                            </li>
+                        {% elif session.get('role') == 'student' %}
+                            <li class="nav-item">
+                                <a class="nav-link" href="{{ url_for('student.search_courses') }}">Courses & Offerings</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-success fw-bold" href="{{ url_for('student.view_schedule') }}">My Schedule 📅</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-info fw-bold" href="{{ url_for('student.my_grades') }}">My Grades 📊</a>
+                            </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+
+                <!-- Right Side Controls (User Info & Logout) -->
+                <ul class="navbar-nav ms-auto align-items-center">
+                    {% if session.get('user_id') %}
+                        <li class="nav-item me-3 text-white">
+                            <span class="small opacity-75">Welcome,</span>
+                            <strong class="text-info">{{ session.get('full_name', 'User') }}</strong>
+                            <span class="badge bg-secondary text-uppercase ms-1">{{ session.get('role') }}</span>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-outline-danger btn-sm px-3" href="{{ url_for('auth.logout') }}">Logout 🚪</a>
+                        </li>
+                    {% else %}
+                        <li class="nav-item me-2">
+                            <a class="btn btn-outline-light btn-sm" href="{{ url_for('auth.login') }}">Login</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="btn btn-primary btn-sm" href="{{ url_for('auth.register') }}">Register</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
         </div>
-        {% else %}
-        <!-- حالة لا توجد بيانات (SRS Requirement) -->
-        <div class="p-4 text-center text-muted">
-            <p class="mb-0 fs-5">لا توجد بيانات متاحة حالياً (No courses available).</p>
-        </div>
-        {% endif %}
+    </nav>
+
+    <!-- Main Content Container (Full Width Fluid) -->
+    <div class="container-fluid app-content mb-5">
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show rounded-3 shadow-sm" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Page Specific Content -->
+        {% block content %}{% endblock %}
     </div>
-</div>
-{% endblock %}
+
+    <!-- Bootstrap 5 JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Auto Fullscreen Request Script -->
+    <script>
+        document.addEventListener("click", function () {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch((err) => {
+                    console.log(`Fullscreen error: ${err.message}`);
+                });
+            }
+        });
+    </script>
+</body>
+</html>

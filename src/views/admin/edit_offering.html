@@ -1,51 +1,80 @@
 {% extends "base.html" %}
 
-{% block title %}Edit Offering - Admin{% endblock %}
+{% block title %}Edit Course Offering - Admin{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>Edit Course Offering #{{ offering.id }}</h2>
-    <a href="{{ url_for('admin.manage_offerings') }}" class="btn btn-secondary btn-sm">Back to Offerings</a>
-</div>
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Edit Course Offering (#{{ offering.id }})</h2>
+        <a href="{{ url_for('admin.manage_offerings') }}" class="btn btn-outline-secondary">← Back to Offerings</a>
+    </div>
 
-<div class="card shadow-sm">
-    <div class="card-header bg-white"><strong>Update Offering Details</strong></div>
-    <div class="card-body">
-        <form action="{{ url_for('admin.update_offering', offering_id=offering.id) }}" method="POST" class="row g-3">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-            <div class="col-md-4">
-                <label class="form-label">Course Code</label>
-                <input type="text" class="form-control" value="{{ offering.course_code }}" disabled>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Section</label>
-                <input type="text" name="section" class="form-control" value="{{ offering.section }}" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Term</label>
-                <input type="text" name="term" class="form-control" value="{{ offering.term }}" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Days</label>
-                <input type="text" name="days" class="form-control" value="{{ offering.days }}" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Start Time</label>
-                <input type="time" name="start_time" class="form-control" value="{{ offering.start_time }}" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">End Time</label>
-                <input type="time" name="end_time" class="form-control" value="{{ offering.end_time }}" required>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Capacity</label>
-                <input type="number" name="capacity" class="form-control" value="{{ offering.capacity }}" min="0" required>
-            </div>
-            <div class="col-12 mt-4">
-                <button type="submit" class="btn btn-primary">Save Changes</button>
-                <a href="{{ url_for('admin.manage_offerings') }}" class="btn btn-outline-secondary ms-2">Cancel</a>
-            </div>
-        </form>
+    <div class="card shadow-sm">
+        <div class="card-body">
+            <form action="{{ url_for('admin.update_offering', offering_id=offering.id) }}" method="POST" class="row g-3">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                <!-- Course Code (Disabled) -->
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Course Code</label>
+                    <input type="text" class="form-control" value="{{ offering.course_code }}" disabled>
+                </div>
+
+                <!-- Instructor / Doctor Selection -->
+                <div class="col-md-3">
+                    <label class="form-label fw-bold">Instructor / Doctor</label>
+                    <select name="instructor_id" class="form-select">
+                        <option value="">Unassigned (TBA)</option>
+                        {% for doc in instructors %}
+                            <option value="{{ doc.id }}" {% if offering.instructor_id == doc.id %}selected{% endif %}>
+                                Dr. {{ doc.full_name }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <!-- Section -->
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Section</label>
+                    <input type="text" name="section" class="form-control" value="{{ offering.section }}" required>
+                </div>
+
+                <!-- Term -->
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Term</label>
+                    <input type="text" name="term" class="form-control" value="{{ offering.term }}" required>
+                </div>
+
+                <!-- Days -->
+                <div class="col-md-2">
+                    <label class="form-label fw-bold">Days</label>
+                    <input type="text" name="days" class="form-control" value="{{ offering.days }}" required>
+                </div>
+
+                <!-- Start Time -->
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Start Time</label>
+                    <input type="time" name="start_time" class="form-control" value="{{ offering.start_time }}" required>
+                </div>
+
+                <!-- End Time -->
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">End Time</label>
+                    <input type="time" name="end_time" class="form-control" value="{{ offering.end_time }}" required>
+                </div>
+
+                <!-- Capacity -->
+                <div class="col-md-4">
+                    <label class="form-label fw-bold">Capacity</label>
+                    <input type="number" name="capacity" class="form-control" value="{{ offering.capacity }}" min="0" required>
+                </div>
+
+                <div class="col-12 text-end mt-4">
+                    <button type="submit" class="btn btn-primary fw-bold">Save Changes 💾</button>
+                    <a href="{{ url_for('admin.manage_offerings') }}" class="btn btn-secondary ms-2">Cancel</a>
+                </div>
+            </form>
+        </div>
     </div>
 </div>
 {% endblock %}

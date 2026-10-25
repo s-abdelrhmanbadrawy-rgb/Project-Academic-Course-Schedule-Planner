@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Course Students{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h2>{{ offering.course_code }} - {{ offering.course_name }}</h2>
+            <p class="text-muted mb-0">Section: <strong>S0{{ offering.section }}</strong> | Term: <strong>{{ offering.term }}</strong> | Days: <strong>{{ offering.days }} ({{ offering.start_time }} - {{ offering.end_time }})</strong></p>
+        </div>
+        <a href="{{ url_for('instructor.my_courses') }}" class="btn btn-outline-secondary">← Back to My Courses</a>
+    </div>
+
+    <div class="card shadow-sm mt-4">
+        <div class="card-header bg-dark text-white fw-bold">Enrolled Students List & Grade Entry</div>
+        <div class="card-body p-0">
+            {% if students %}
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-secondary">
+                        <tr>
+                            <th>Student ID</th>
+                            <th>Full Name</th>
+                            <th>Email</th>
+                            <th style="width: 220px;">Grade</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for st in students %}
+                        <tr>
+                            <td><strong>{{ st.university_id }}</strong></td>
+                            <td>{{ st.full_name }}</td>
+                            <td>{{ st.email }}</td>
+                            <td>
+                                <!-- Grade Form -->
+                                <form method="POST" action="{{ url_for('instructor.update_grade') }}" class="d-flex gap-2">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <input type="hidden" name="schedule_id" value="{{ st.schedule_id }}">
+                                    <input type="hidden" name="offering_id" value="{{ offering.id }}">
+                                    <input type="text" name="grade" class="form-control form-control-sm text-center fw-bold" value="{{ st.grade or 'N/A' }}" style="width: 80px;" placeholder="e.g. A+">
+                                    <button type="submit" class="btn btn-sm btn-success">Save</button>
+                                </form>
+                            </td>
+                            <td>
+                                <!-- Drop Student Form -->
+                                <form method="POST" action="{{ url_for('instructor.drop_student') }}" onsubmit="return confirm('Are you sure you want to drop {{ st.full_name }} from this course?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <input type="hidden" name="schedule_id" value="{{ st.schedule_id }}">
+                                    <input type="hidden" name="offering_id" value="{{ offering.id }}">
+                                    <button type="submit" class="btn btn-sm btn-danger">Drop Student 🗑️</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="p-4 text-center text-muted">
+                <p class="mb-0 fs-5">No students have registered for this course section yet.</p>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

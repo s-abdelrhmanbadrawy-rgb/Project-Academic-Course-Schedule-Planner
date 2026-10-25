@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}My Grades & GPA{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>📊 Academic Grades & GPA Performance</h2>
+        <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-primary fw-bold">📅 View Schedule</a>
+    </div>
+
+    <!-- GPA Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-primary text-white text-center p-3">
+                <h5>Cumulative GPA (CGPA)</h5>
+                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.cgpa }}</h1>
+                <small>Total Graded Credits: {{ gpa_stats.total_graded_credits }}</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 bg-info text-white text-center p-3">
+                <h5>Semester GPA (SGPA)</h5>
+                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.sgpa }}</h1>
+                <small>Current Term Evaluation</small>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card shadow-sm border-0 {% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}bg-danger{% else %}bg-success{% endif %} text-white text-center p-3">
+                <h5>Max Registration Limit</h5>
+                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.max_allowed_credits }} <span class="fs-5">Hrs</span></h1>
+                <small>{% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}Warning: Low GPA (<2.0){% else %}Normal Limit{% endif %}</small>
+            </div>
+        </div>
+    </div>
+
+    {% if schedule_items %}
+    <div class="card shadow-sm">
+        <div class="card-header bg-dark text-white fw-bold">Registered Courses Details</div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Course Code</th>
+                            <th>Course Name</th>
+                            <th>Credits</th>
+                            <th>Term</th>
+                            <th>Instructor</th>
+                            <th>Final Grade</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in schedule_items %}
+                        <tr>
+                            <td class="fw-bold text-primary">{{ item.course_code }}</td>
+                            <td>{{ item.course_name }}</td>
+                            <td><strong>{{ item.credits }} Hrs</strong></td>
+                            <td><span class="badge bg-outline-dark border text-dark">{{ item.term }}</span></td>
+                            <td>
+                                {% if item.instructor_name %}
+                                    <span class="badge bg-primary">Dr. {{ item.instructor_name }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">TBA</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge {% if item.grade and item.grade != 'N/A' %}bg-success fs-6{% else %}bg-light text-dark border{% endif %}">
+                                    {{ item.grade or 'N/A' }}
+                                </span>
+                            </td>
+                            <td>
+                                <a href="{{ url_for('student.course_info', offering_id=item.offering_id) }}" class="btn btn-info btn-sm text-white fw-bold me-1">Course Info ℹ️</a>
+                                
+                                {% if item.grade and item.grade != 'N/A' %}
+                                    <button class="btn btn-secondary btn-sm" disabled title="Cannot drop course after grade is assigned">
+                                        Drop Course 🔒
+                                    </button>
+                                {% else %}
+                                    <form action="{{ url_for('student.drop_course') }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to drop {{ item.course_code }}?');">
+                                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                        <input type="hidden" name="offering_id" value="{{ item.offering_id }}"/>
+                                        <button type="submit" class="btn btn-danger btn-sm">Drop Course 🗑️</button>
+                                    </form>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    {% else %}
+    <div class="alert alert-info text-center p-4">
+        <h4>No registered courses found!</h4>
+        <p class="mb-0">You haven't enrolled in any course sections yet.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
