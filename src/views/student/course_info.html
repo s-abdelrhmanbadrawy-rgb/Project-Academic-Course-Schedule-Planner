@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📚 Course Information</h2>
+        <h2>Course Information</h2>
         <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-secondary">← Back to Schedule</a>
     </div>
 
@@ -83,7 +83,7 @@
                     <form action="{{ url_for('student.drop_course') }}" method="POST" onsubmit="return confirm('Are you sure you want to drop {{ course.course_code }}?');">
                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                         <input type="hidden" name="offering_id" value="{{ course.offering_id }}"/>
-                        <button type="submit" class="btn btn-outline-danger w-100 fw-bold">Drop Course 🗑️</button>
+                        <button type="submit" class="btn btn-outline-danger w-100 fw-bold">Drop Course</button>
                     </form>
                 </div>
             </div>

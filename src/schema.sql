@@ -10,10 +10,13 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
-    university_id TEXT UNIQUE NOT NULL,
+    university_id TEXT UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'instructor')),
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending'))
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending')),
+    department TEXT,
+    security_question TEXT,
+    security_answer TEXT
 );
 
 -- ====================================================================
@@ -39,8 +42,19 @@ CREATE TABLE IF NOT EXISTS offerings (
     start_time TEXT NOT NULL,  -- Format: HH:MM (24-hour)
     end_time TEXT NOT NULL,    -- Format: HH:MM (24-hour)
     capacity INTEGER NOT NULL CHECK (capacity >= 0),
+    instructor_id INTEGER,
     FOREIGN KEY (course_code) REFERENCES courses(code) ON DELETE RESTRICT,
+    FOREIGN KEY (instructor_id) REFERENCES users(id) ON DELETE SET NULL,
     UNIQUE(course_code, section, term) -- Prevents duplicate course offerings
+);
+
+-- Student Schedules Table
+CREATE TABLE IF NOT EXISTS student_schedules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    offering_id INTEGER NOT NULL REFERENCES offerings(id) ON DELETE CASCADE,
+    grade TEXT NOT NULL DEFAULT 'N/A',
+    UNIQUE (user_id, offering_id)
 );
 
 -- 3. Prerequisites Table

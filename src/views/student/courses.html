@@ -132,7 +132,7 @@
                 </div>
 
                 <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary w-100 fw-bold">Filter 🔍</button>
+                    <button type="submit" class="btn btn-primary w-100 fw-bold">Filter</button>
                     <a href="{{ url_for('student.search_courses') }}" class="btn btn-outline-secondary w-50 fw-bold">Reset</a>
                 </div>
             </form>
@@ -151,10 +151,10 @@
                     <span class="fw-bold text-secondary">Available Offerings: <strong class="text-dark">{{ offerings|length }}</strong></span>
                     <div class="d-flex gap-2">
                         <button type="submit" class="btn btn-success fw-bold shadow-sm px-3">
-                            Direct Register 📝
+                            Direct Register
                         </button>
                         <button type="submit" onclick="document.getElementById('coursesForm').action='{{ url_for('student.generate_timetable') }}';" class="btn btn-outline-primary fw-bold px-3">
-                            Generate Options 🚀
+                            Generate Options
                         </button>
                     </div>
                 </div>

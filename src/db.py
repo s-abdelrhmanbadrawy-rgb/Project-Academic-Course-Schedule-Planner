@@ -1,7 +1,11 @@
 import sqlite3
 import os
+from dotenv import load_dotenv
 
-DATABASE_PATH = os.path.join(os.path.dirname(__file__), '..', 'academic_planner.db')
+load_dotenv()
+
+DEFAULT_DB_PATH = os.path.join(os.path.dirname(__file__), '..', 'academic_planner.db')
+DATABASE_PATH = os.getenv('DATABASE_PATH', DEFAULT_DB_PATH)
 
 def get_db_connection():
     """فتح اتصال مع قاعدة البيانات SQLite وإرجاع الكائن."""

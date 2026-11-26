@@ -1,16 +1,5 @@
 from db import get_db_connection
 
-def _ensure_grade_column():
-    """التأكد من وجود عمود grade في جدول student_schedules"""
-    conn = get_db_connection()
-    try:
-        conn.execute("ALTER TABLE student_schedules ADD COLUMN grade TEXT DEFAULT 'N/A'")
-        conn.commit()
-    except Exception:
-        pass
-    finally:
-        conn.close()
-
 
 class InstructorModel:
     @staticmethod
@@ -34,7 +23,6 @@ class InstructorModel:
     @staticmethod
     def get_course_enrolled_students(offering_id, instructor_id):
         """جلب الطلاب المسجلين في كورس معين يخص هذا الدكتور"""
-        _ensure_grade_column()
         conn = get_db_connection()
         try:
             # التأكد أولاً أن السكشن مخصص لهذا الدكتور
@@ -60,7 +48,6 @@ class InstructorModel:
     @staticmethod
     def update_student_grade(schedule_id, grade):
         """تحديث درجة طالب معين"""
-        _ensure_grade_column()
         conn = get_db_connection()
         try:
             conn.execute(

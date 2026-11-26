@@ -16,7 +16,7 @@
                 <option value="SUMMER" {% if selected_term == 'SUMMER' %}selected{% endif %}>Summer</option>
             </select>
         </form>
-        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print Schedule 🖨️</button>
+        <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print Schedule</button>
     </div>
 </div>
 
@@ -96,9 +96,9 @@
                 {% if gpa_stats.total_graded_credits == 0 %}
                     <span class="badge bg-secondary fs-6">New Student</span>
                 {% elif gpa_stats.cgpa < 2.0 %}
-                    <span class="badge bg-danger fs-6">Academic Warning ⚠️</span>
+                    <span class="badge bg-danger fs-6">Academic Warning</span>
                 {% else %}
-                    <span class="badge bg-success fs-6">Good Standing ✅</span>
+                    <span class="badge bg-success fs-6">Good Standing</span>
                 {% endif %}
             </div>
         </div>

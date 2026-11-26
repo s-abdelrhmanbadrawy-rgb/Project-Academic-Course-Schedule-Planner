@@ -1,5 +1,6 @@
 import os
 import sys
+import sqlite3
 
 # إضافة مجلد src لمسارات النظام
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
@@ -146,22 +147,6 @@ def seed_database():
             "INSERT INTO prerequisites (course_code, prerequisite_code) VALUES (?, ?)",
             prereqs
         )
-
-    # 3. Create Sample Offerings for testing
-    offerings = [
-        ('CSAI 101', 'S01', 'Fall 2026', 'Sun,Tue', '09:00', '10:30', 30),
-        ('CSAI 101', 'S02', 'Fall 2026', 'Mon,Wed', '11:00', '12:30', 30),
-        ('CSAI 201', 'S01', 'Fall 2026', 'Sun,Tue', '11:00', '12:30', 25),
-        ('MATH 103', 'S01', 'Fall 2026', 'Mon,Wed', '09:00', '10:30', 40),
-        ('ENGL 156', 'S01', 'Fall 2026', 'Thu', '09:00', '11:00', 25),
-        ('SCH 163', 'S01', 'Fall 2026', 'Thu', '11:30', '13:30', 35),
-        ('CSAI 151', 'S01', 'Spring 2026', 'Sun,Tue', '13:00', '14:30', 30)
-    ]
-
-    cursor.executemany(
-        "INSERT INTO offerings (course_code, section, term, days, start_time, end_time, capacity) VALUES (?, ?, ?, ?, ?, ?, ?)",
-        offerings
-    )
 
     conn.commit()
     conn.close()

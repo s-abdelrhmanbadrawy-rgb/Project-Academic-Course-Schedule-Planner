@@ -229,6 +229,44 @@ class OfferingModel:
         return True, "", capacity, normalized_days
 
     @staticmethod
+    def _check_instructor_conflict(conn, instructor_id, term, normalized_days, start_time, end_time, exclude_offering_id=None):
+        """التحقق من عدم وجود تعارض في جدول الدكتور (نفس اليوم ووقت متقاطع في نفس الترم)"""
+        if not instructor_id:
+            return None
+
+        if exclude_offering_id is not None:
+            existing_offerings = conn.execute("""
+                SELECT o.course_code, o.section, o.days, o.start_time, o.end_time, u.full_name
+                FROM offerings o
+                JOIN users u ON o.instructor_id = u.id
+                WHERE o.instructor_id = ? AND UPPER(o.term) = ? AND o.id != ?
+            """, (instructor_id, term, int(exclude_offering_id))).fetchall()
+        else:
+            existing_offerings = conn.execute("""
+                SELECT o.course_code, o.section, o.days, o.start_time, o.end_time, u.full_name
+                FROM offerings o
+                JOIN users u ON o.instructor_id = u.id
+                WHERE o.instructor_id = ? AND UPPER(o.term) = ?
+            """, (instructor_id, term)).fetchall()
+
+        new_days = set(normalized_days.split(","))
+        new_start = datetime.strptime(start_time.strip(), "%H:%M").time()
+        new_end = datetime.strptime(end_time.strip(), "%H:%M").time()
+
+        for row in existing_offerings:
+            existing_days = set(d.strip().capitalize() for d in row['days'].split(","))
+            if new_days & existing_days:
+                ex_start = datetime.strptime(row['start_time'].strip(), "%H:%M").time()
+                ex_end = datetime.strptime(row['end_time'].strip(), "%H:%M").time()
+                if new_start < ex_end and ex_start < new_end:
+                    return (
+                        f"Schedule conflict: Dr. {row['full_name']} is already assigned to "
+                        f"{row['course_code']} (Section {row['section']}) on {row['days']} "
+                        f"from {row['start_time']} to {row['end_time']}."
+                    )
+        return None
+
+    @staticmethod
     def add_offering(course_code, section, term, days, start_time, end_time, capacity, instructor_id=None):
         _ensure_instructor_column()
         course_code = (course_code or "").strip().upper()
@@ -245,18 +283,6 @@ class OfferingModel:
 
         conn = get_db_connection()
         try:
-            # 1. منع تعارض الدكتور إذا كان تم إسناد الدكتور لهذه المادة في هذا الترم
-            if parsed_instructor:
-                existing_inst = conn.execute("""
-                    SELECT u.full_name 
-                    FROM offerings o
-                    JOIN users u ON o.instructor_id = u.id
-                    WHERE UPPER(o.course_code) = ? AND UPPER(o.term) = ? AND o.instructor_id IS NOT NULL
-                """, (course_code, term)).fetchone()
-
-                if existing_inst:
-                    return False, f"This course already has an assigned instructor (Dr. {existing_inst['full_name']}) for {term} term."
-
             duplicate = conn.execute(
                 "SELECT id FROM offerings WHERE course_code = ? AND section = ? AND term = ?",
                 (course_code, section, term)
@@ -264,6 +290,12 @@ class OfferingModel:
 
             if duplicate:
                 return False, f"An offering for course {course_code}, section {section} in term '{term}' already exists!"
+
+            conflict_msg = OfferingModel._check_instructor_conflict(
+                conn, parsed_instructor, term, normalized_days, start_time, end_time
+            )
+            if conflict_msg:
+                return False, conflict_msg
 
             conn.execute(
                 """INSERT INTO offerings (course_code, section, term, days, start_time, end_time, capacity, instructor_id)
@@ -296,18 +328,6 @@ class OfferingModel:
 
         conn = get_db_connection()
         try:
-            # 1. منع تعارض الدكتور عند تعديل الـ Offering
-            if parsed_instructor:
-                existing_inst = conn.execute("""
-                    SELECT u.full_name 
-                    FROM offerings o
-                    JOIN users u ON o.instructor_id = u.id
-                    WHERE UPPER(o.course_code) = ? AND UPPER(o.term) = ? AND o.instructor_id IS NOT NULL AND o.id != ?
-                """, (course_code, term, int(offering_id))).fetchone()
-
-                if existing_inst:
-                    return False, f"This course already has an assigned instructor (Dr. {existing_inst['full_name']}) for {term} term."
-
             duplicate = conn.execute(
                 "SELECT id FROM offerings WHERE course_code = ? AND section = ? AND term = ? AND id != ?",
                 (course_code, section, term, int(offering_id))
@@ -315,6 +335,12 @@ class OfferingModel:
 
             if duplicate:
                 return False, f"An offering for course {course_code}, section {section} in term '{term}' already exists!"
+
+            conflict_msg = OfferingModel._check_instructor_conflict(
+                conn, parsed_instructor, term, normalized_days, start_time, end_time, exclude_offering_id=offering_id
+            )
+            if conflict_msg:
+                return False, conflict_msg
 
             conn.execute(
                 """UPDATE offerings 
