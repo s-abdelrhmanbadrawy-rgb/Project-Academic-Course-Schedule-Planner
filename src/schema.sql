@@ -53,3 +53,12 @@ CREATE TABLE IF NOT EXISTS prerequisites (
     FOREIGN KEY (course_code) REFERENCES courses(code) ON DELETE CASCADE,
     FOREIGN KEY (prereq_code) REFERENCES courses(code) ON DELETE RESTRICT
 );
+
+-- 3. Student Schedules Table
+CREATE TABLE IF NOT EXISTS student_schedules (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    offering_id INTEGER NOT NULL REFERENCES offerings(id) ON DELETE CASCADE,
+    grade TEXT NOT NULL DEFAULT 'N/A',
+    UNIQUE (user_id, offering_id)
+);
