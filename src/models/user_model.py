@@ -59,7 +59,7 @@ class UserModel:
             university_id = (university_id or "").strip()
             department = ""
         elif role == 'instructor':
-            university_id = ""
+            university_id = None
             department = (department or "").strip()
         else:
             role = 'student'
@@ -99,7 +99,7 @@ class UserModel:
 
             password_hash = generate_password_hash(password)
 
-            # تم التعديل إلى 'pending' لتعليق الحساب لحين موافقة الأدمن
+           
             conn.execute(
                 """INSERT INTO users (full_name, email, university_id, password_hash, role, status, department, security_question, security_answer)
                    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)""",
