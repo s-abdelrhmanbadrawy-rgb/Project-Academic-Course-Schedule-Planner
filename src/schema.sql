@@ -42,8 +42,9 @@ CREATE TABLE IF NOT EXISTS offerings (
     start_time TEXT NOT NULL,  -- Format: HH:MM (24-hour)
     end_time TEXT NOT NULL,    -- Format: HH:MM (24-hour)
     capacity INTEGER NOT NULL CHECK (capacity >= 0),
-    instructor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    instructor_id INTEGER,
     FOREIGN KEY (course_code) REFERENCES courses(code) ON DELETE RESTRICT,
+     FOREIGN KEY (instructor_id) REFERENCES users(id) ON DELETE SET NULL,
     UNIQUE(course_code, section, term) -- Prevents duplicate course offerings
 );
 

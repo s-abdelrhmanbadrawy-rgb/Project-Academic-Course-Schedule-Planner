@@ -5,25 +5,6 @@ from db import get_db_connection
 EMAIL_REGEX = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
 
-def _ensure_user_columns():
-    """T'keed wegod amood department, security_question, and security_answer fe table users"""
-    conn = get_db_connection()
-    try:
-        conn.execute("ALTER TABLE users ADD COLUMN department TEXT")
-    except Exception:
-        pass
-    try:
-        conn.execute("ALTER TABLE users ADD COLUMN security_question TEXT")
-    except Exception:
-        pass
-    try:
-        conn.execute("ALTER TABLE users ADD COLUMN security_answer TEXT")
-    except Exception:
-        pass
-    conn.commit()
-    conn.close()
-
-
 class UserModel:
     @staticmethod
     def get_user_by_id(user_id):
@@ -45,8 +26,6 @@ class UserModel:
 
     @staticmethod
     def register_user(full_name, email, university_id, role, password, confirm_password, department=None, security_question=None, security_answer=None):
-        _ensure_user_columns()
-
         full_name = (full_name or "").strip()
         email = (email or "").strip().lower()
         role = (role or "student").strip().lower()

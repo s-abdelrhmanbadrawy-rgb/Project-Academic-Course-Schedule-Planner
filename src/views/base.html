@@ -196,10 +196,10 @@
                                 <a class="nav-link" href="{{ url_for('student.search_courses') }}">Courses & Offerings</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-success fw-bold" href="{{ url_for('student.view_schedule') }}">My Schedule 📅</a>
+                                <a class="nav-link text-success fw-bold" href="{{ url_for('student.view_schedule') }}">My Schedule</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link text-info fw-bold" href="{{ url_for('student.my_grades') }}">My Grades 📊</a>
+                                <a class="nav-link text-info fw-bold" href="{{ url_for('student.my_grades') }}">My Grades</a>
                             </li>
                         {% endif %}
                     {% endif %}
@@ -214,7 +214,7 @@
                             <span class="badge bg-secondary text-uppercase ms-1">{{ session.get('role') }}</span>
                         </li>
                         <li class="nav-item">
-                            <a class="btn btn-outline-danger btn-sm px-3" href="{{ url_for('auth.logout') }}">Logout 🚪</a>
+                            <a class="btn btn-outline-danger btn-sm px-3" href="{{ url_for('auth.logout') }}">Logout</a>
                         </li>
                     {% else %}
                         <li class="nav-item me-2">

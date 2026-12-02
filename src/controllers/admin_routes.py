@@ -59,11 +59,9 @@ def delete_course(code):
 @admin_required
 def manage_offerings():
     instructors = StudentManagementModel.get_users_by_role('instructor')
-    # عرض الكورسات غير المطروحة فقط لمنع التشتت عند إضافة offering جديد
-    unoffered_courses = CourseModel.get_unoffered_courses()
     return render_template(
         'admin/offerings.html', 
-        courses=unoffered_courses, 
+        courses=CourseModel.get_all_courses(), 
         offerings=OfferingModel.get_all_offerings(),
         instructors=instructors
     )

@@ -115,21 +115,33 @@ class StudentCourseModel:
             offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
             requested_credits = sum([int(o['credits']) for o in offerings])
 
-            # 1. Check if user is already registered for any of these selected courses in this semester
-            current_schedule = StudentCourseModel.get_student_saved_schedule(user_id, current_term)
-            already_registered_codes = {item['course_code'].upper() for item in current_schedule}
+            # 1. Prevent selecting multiple sections of the same course in the same submission
+            seen_in_request = set()
+            for off in offerings:
+                code = off['course_code'].upper()
+                if code in seen_in_request:
+                    return False, f"You cannot select multiple sections for the same course ({code})."
+                seen_in_request.add(code)
+
+            # 2. Check if user is already registered for any of these courses (in current term or already enrolled/passed)
+            all_student_courses = StudentCourseModel.get_student_saved_schedule(user_id)
+            already_registered_codes = {
+                item['course_code'].upper()
+                for item in all_student_courses
+                if str(item.get('grade', 'N/A')).strip().upper() != 'F'
+            }
 
             for off in offerings:
                 code = off['course_code'].upper()
                 if code in already_registered_codes:
-                    return False, f"You are already registered for course {code} in this semester."
+                    return False, f"You have already registered for course {code} (cannot register the same course again even in a different section)."
 
-            # 2. Check maximum credit limit based on GPA
+            # 3. Check maximum credit limit based on GPA
             stats = StudentCourseModel.get_student_gpa_stats(user_id, current_term)
             if requested_credits > stats['max_allowed_credits']:
                 return False, f"Maximum credit limit exceeded! Your current GPA ({stats['cgpa']}) allows up to {stats['max_allowed_credits']} credits, but you selected {requested_credits} credits."
 
-            # 3. Save new course selections to schedule
+            # 4. Save new course selections to schedule
             for off_id in offering_ids:
                 conn.execute(
                     "INSERT INTO student_schedules (user_id, offering_id, grade) VALUES (?, ?, 'N/A')",

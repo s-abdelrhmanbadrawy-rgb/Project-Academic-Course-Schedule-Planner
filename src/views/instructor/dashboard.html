@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>👨‍🏫 Instructor Portal - Assigned Courses</h2>
+        <h2>‍ Instructor Portal - Assigned Courses</h2>
         <span class="badge bg-primary fs-6">Welcome, Dr. {{ session.get('full_name', 'Doctor') }}</span>
     </div>
 
@@ -26,8 +26,8 @@
                         <strong>Time:</strong> {{ c.start_time }} - {{ c.end_time }}
                     </p>
                     <div class="d-flex justify-content-between align-items-center mt-3">
-                        <span class="badge bg-info text-dark fs-6">🎓 Enrolled: {{ c.enrolled_count }} / {{ c.capacity }}</span>
-                        <a href="{{ url_for('instructor.course_details', offering_id=c.offering_id) }}" class="btn btn-outline-primary btn-sm fw-bold">Manage Students 📝</a>
+                        <span class="badge bg-info text-dark fs-6">Enrolled: {{ c.enrolled_count }} / {{ c.capacity }}</span>
+                        <a href="{{ url_for('instructor.course_details', offering_id=c.offering_id) }}" class="btn btn-outline-primary btn-sm fw-bold">Manage Students</a>
                     </div>
                 </div>
             </div>

@@ -5,8 +5,8 @@
 {% block content %}
 <div class="container mt-4">
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2>📊 Academic Grades & GPA Performance</h2>
-        <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-primary fw-bold">📅 View Schedule</a>
+        <h2>Academic Grades & GPA Performance</h2>
+        <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-primary fw-bold">View Schedule</a>
     </div>
 
     <!-- GPA Cards -->
@@ -71,17 +71,17 @@
                                 </span>
                             </td>
                             <td>
-                                <a href="{{ url_for('student.course_info', offering_id=item.offering_id) }}" class="btn btn-info btn-sm text-white fw-bold me-1">Course Info ℹ️</a>
+                                <a href="{{ url_for('student.course_info', offering_id=item.offering_id) }}" class="btn btn-info btn-sm text-white fw-bold me-1">Course Info ℹ</a>
                                 
                                 {% if item.grade and item.grade != 'N/A' %}
                                     <button class="btn btn-secondary btn-sm" disabled title="Cannot drop course after grade is assigned">
-                                        Drop Course 🔒
+                                        Drop Course
                                     </button>
                                 {% else %}
                                     <form action="{{ url_for('student.drop_course') }}" method="POST" class="d-inline" onsubmit="return confirm('Are you sure you want to drop {{ item.course_code }}?');">
                                         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                         <input type="hidden" name="offering_id" value="{{ item.offering_id }}"/>
-                                        <button type="submit" class="btn btn-danger btn-sm">Drop Course 🗑️</button>
+                                        <button type="submit" class="btn btn-danger btn-sm">Drop Course</button>
                                     </form>
                                 {% endif %}
                             </td>
