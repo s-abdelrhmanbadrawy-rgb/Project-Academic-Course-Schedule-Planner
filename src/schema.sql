@@ -10,10 +10,13 @@ CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     full_name TEXT NOT NULL,
     email TEXT UNIQUE NOT NULL,
-    university_id TEXT UNIQUE NOT NULL,
+    university_id TEXT UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'instructor')),
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending'))
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending')),
+    department TEXT,
+    security_question TEXT,
+    security_answer TEXT
 );
 
 -- ====================================================================

@@ -19,7 +19,9 @@ def test_fr01_successful_student_registration(client):
         'email': 'john@student.edu',
         'university_id': 'STU001',
         'password': 'password123',
-        'confirm_password': 'password123'
+        'confirm_password': 'password123',
+        'security_question': 'Your favorite color?',
+        'security_answer': 'blue'
     }, follow_redirects=True)
 
     assert response.status_code == 200
@@ -36,25 +38,29 @@ def test_fr01_successful_student_registration(client):
 def test_fr01_duplicate_email_registration(client):
     client.post('/auth/register', data={
         'full_name': 'First User', 'email': 'dup@student.edu',
-        'university_id': 'STU002', 'password': 'pass', 'confirm_password': 'pass'
+        'university_id': 'STU002', 'password': 'pass', 'confirm_password': 'pass','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     })
     
     response = client.post('/auth/register', data={
         'full_name': 'Second User', 'email': 'dup@student.edu',
-        'university_id': 'STU003', 'password': 'pass', 'confirm_password': 'pass'
+        'university_id': 'STU003', 'password': 'pass', 'confirm_password': 'pass','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     }, follow_redirects=True)
 
     assert b"Email address is already registered" in response.data
 
 def test_fr01_duplicate_university_id_registration(client):
     client.post('/auth/register', data={
-        'full_name': 'First User', 'email': 'user1@student.edu',
-        'university_id': 'STU999', 'password': 'pass', 'confirm_password': 'pass'
+        'full_name': 'Uid First', 'email': 'user1@student.edu',
+        'university_id': 'STU999', 'password': 'pass', 'confirm_password': 'pass','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     })
 
     response = client.post('/auth/register', data={
         'full_name': 'Second User', 'email': 'user2@student.edu',
-        'university_id': 'STU999', 'password': 'pass', 'confirm_password': 'pass'
+        'university_id': 'STU999', 'password': 'pass', 'confirm_password': 'pass','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     }, follow_redirects=True)
 
     assert b"University ID is already registered" in response.data
@@ -62,7 +68,8 @@ def test_fr01_duplicate_university_id_registration(client):
 def test_fr01_mismatched_passwords(client):
     response = client.post('/auth/register', data={
         'full_name': 'Bad Pass', 'email': 'badpass@student.edu',
-        'university_id': 'STU004', 'password': 'password123', 'confirm_password': 'mismatch'
+        'university_id': 'STU004', 'password': 'password123', 'confirm_password': 'mismatch','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     }, follow_redirects=True)
 
     assert b"Passwords do not match" in response.data
@@ -71,7 +78,8 @@ def test_fr02_successful_and_failed_login(client):
     # Register a test student
     client.post('/auth/register', data={
         'full_name': 'Alice Smith', 'email': 'alice@student.edu',
-        'university_id': 'STU005', 'password': 'secretpassword', 'confirm_password': 'secretpassword'
+        'university_id': 'STU005', 'password': 'secretpassword', 'confirm_password': 'secretpassword','security_question': 'Your favorite color?',
+'security_answer': 'blue'
     })
 
     # Failed Login
