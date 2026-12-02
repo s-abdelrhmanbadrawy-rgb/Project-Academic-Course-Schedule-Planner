@@ -142,11 +142,14 @@ def test_fr18_add_offering_days_and_time_validation(client):
     assert success is False
     assert "earlier than end time" in msg.lower()
 
+   
     # Duplicate offering (Course + Section + Term)
+    success, msg = OfferingModel.add_offering("CSAI 203", "S1", "Fall 2026", "Mon,Wed", "12:00", "13:30", "20")
+    assert success is True
+
     success, msg = OfferingModel.add_offering("CSAI 203", "S1", "Fall 2026", "Mon,Wed", "12:00", "13:30", "20")
     assert success is False
     assert "already exists" in msg.lower()
-
 
 def test_fr18_update_offering_success(client):
     success, msg = OfferingModel.update_offering(1, "S2", "Spring 2027", "Mon,Wed", "09:00", "10:30", "40")
