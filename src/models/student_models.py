@@ -9,18 +9,6 @@ GRADE_POINTS = {
 }
 
 
-def _ensure_schedule_columns():
-    """T'keed wegod amood grade fe student_schedules"""
-    conn = get_db_connection()
-    try:
-        conn.execute("ALTER TABLE student_schedules ADD COLUMN grade TEXT DEFAULT 'N/A'")
-        conn.commit()
-    except Exception:
-        pass
-    finally:
-        conn.close()
-
-
 class StudentCourseModel:
     @staticmethod
     def get_available_courses(search_query="", department="", day_filter="", term_filter=""):
@@ -61,8 +49,6 @@ class StudentCourseModel:
 
     @staticmethod
     def get_student_gpa_stats(user_id, current_term=None):
-        """Hsab Cumulative GPA w Semester GPA"""
-        _ensure_schedule_columns()
         conn = get_db_connection()
         try:
             records = conn.execute("""
@@ -95,7 +81,6 @@ class StudentCourseModel:
             cgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
             sgpa = round(sem_points / sem_credits, 2) if sem_credits > 0 else 0.0
 
-            # Rule: GPA < 2.0 -> Max 12 credits, GPA >= 2.0 -> Max 19 credits
             max_allowed_credits = 12 if (total_credits > 0 and cgpa < 2.0) else 19
 
             return {
@@ -109,13 +94,11 @@ class StudentCourseModel:
 
     @staticmethod
     def save_student_schedule(user_id, offering_ids, current_term="FALL"):
-        _ensure_schedule_columns()
         conn = get_db_connection()
         try:
             offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
             requested_credits = sum([int(o['credits']) for o in offerings])
 
-            # 1. Prevent selecting multiple sections of the same course in the same submission
             seen_in_request = set()
             for off in offerings:
                 code = off['course_code'].upper()
@@ -123,7 +106,6 @@ class StudentCourseModel:
                     return False, f"You cannot select multiple sections for the same course ({code})."
                 seen_in_request.add(code)
 
-            # 2. Check if user is already registered for any of these courses (in current term or already enrolled/passed)
             all_student_courses = StudentCourseModel.get_student_saved_schedule(user_id)
             already_registered_codes = {
                 item['course_code'].upper()
@@ -136,12 +118,10 @@ class StudentCourseModel:
                 if code in already_registered_codes:
                     return False, f"You have already registered for course {code} (cannot register the same course again even in a different section)."
 
-            # 3. Check maximum credit limit based on GPA
             stats = StudentCourseModel.get_student_gpa_stats(user_id, current_term)
             if requested_credits > stats['max_allowed_credits']:
                 return False, f"Maximum credit limit exceeded! Your current GPA ({stats['cgpa']}) allows up to {stats['max_allowed_credits']} credits, but you selected {requested_credits} credits."
 
-            # 4. Save new course selections to schedule
             for off_id in offering_ids:
                 conn.execute(
                     "INSERT INTO student_schedules (user_id, offering_id, grade) VALUES (?, ?, 'N/A')",
@@ -156,7 +136,6 @@ class StudentCourseModel:
 
     @staticmethod
     def get_student_saved_schedule(user_id, selected_term=None):
-        _ensure_schedule_columns()
         conn = get_db_connection()
         try:
             query = """
@@ -232,7 +211,6 @@ class StudentCourseModel:
 
     @staticmethod
     def drop_student_course(user_id, offering_id):
-        _ensure_schedule_columns()
         conn = get_db_connection()
         try:
             existing = conn.execute(
@@ -256,7 +234,6 @@ class StudentCourseModel:
 
     @staticmethod
     def get_course_info_by_id(user_id, offering_id):
-        _ensure_schedule_columns()
         conn = get_db_connection()
         try:
             item = conn.execute("""

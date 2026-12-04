@@ -3,21 +3,7 @@ from datetime import datetime
 from db import get_db_connection
 
 VALID_DAYS = {"Sat", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri"}
-
-def is_offering_in_any_timetable(offering_id):
-    return False
-
-
-def _ensure_instructor_column():
-    """تأكيد وجود عمود instructor_id وإغلاق الاتصال فوراً"""
-    conn = get_db_connection()
-    try:
-        conn.execute("ALTER TABLE offerings ADD COLUMN instructor_id INTEGER")
-        conn.commit()
-    except Exception:
-        pass
-    finally:
-        conn.close()
+VALID_TERMS = {"FALL", "SPRING", "SUMMER"}
 
 
 class CourseModel:
@@ -41,22 +27,7 @@ class CourseModel:
     def get_all_courses():
         conn = get_db_connection()
         try:
-            courses = conn.execute("SELECT * FROM courses").fetchall()
-            return [dict(c) for c in courses]
-        finally:
-            conn.close()
-
-    @staticmethod
-    def get_unoffered_courses():
-        """جلب الكورسات التي لم يتم إنشاء Offering لها بعد فقط لتسهيل عمل الأدمن"""
-        conn = get_db_connection()
-        try:
-            query = """
-                SELECT * FROM courses 
-                WHERE code NOT IN (SELECT DISTINCT course_code FROM offerings)
-                ORDER BY code
-            """
-            courses = conn.execute(query).fetchall()
+            courses = conn.execute("SELECT * FROM courses ORDER BY code").fetchall()
             return [dict(c) for c in courses]
         finally:
             conn.close()
@@ -78,6 +49,9 @@ class CourseModel:
 
         if not code:
             return False, "Course code is required."
+        
+        if not department:
+            return False, "Department is required."
 
         is_valid, msg, parsed_credits = CourseModel._validate_course_fields(name, credits)
         if not is_valid:
@@ -102,6 +76,9 @@ class CourseModel:
     def update_course(code, name, credits, department):
         code = (code or "").strip().upper()
         department = (department or "").strip()
+
+        if not department:
+            return False, "Department is required."
 
         conn = get_db_connection()
         try:
@@ -148,7 +125,6 @@ class CourseModel:
 class OfferingModel:
     @staticmethod
     def get_all_offerings():
-        _ensure_instructor_column()
         conn = get_db_connection()
         try:
             offerings = conn.execute("""
@@ -156,6 +132,7 @@ class OfferingModel:
                 FROM offerings o
                 LEFT JOIN courses c ON o.course_code = c.code
                 LEFT JOIN users u ON o.instructor_id = u.id
+                ORDER BY o.course_code, o.section, o.term
             """).fetchall()
             return [dict(o) for o in offerings]
         finally:
@@ -163,7 +140,6 @@ class OfferingModel:
 
     @staticmethod
     def get_offering_by_id(offering_id):
-        _ensure_instructor_column()
         try:
             offering_id = int(offering_id)
         except (TypeError, ValueError):
@@ -177,16 +153,19 @@ class OfferingModel:
             conn.close()
 
     @staticmethod
-    def _validate_offering_fields(course_code, section, term, days, start_time, end_time, capacity):
+    def _validate_offering_fields(course_code, section, term, days, start_time, end_time, capacity, conn):
         course_code = (course_code or "").strip().upper()
         section = (section or "").strip()
-        term = (term or "").strip()
+        term = (term or "").strip().upper()
         days_str = (days or "").strip()
         start_time = (start_time or "").strip()
         end_time = (end_time or "").strip()
 
         if not course_code or not section or not term or not days_str or not start_time or not end_time:
             return False, "All fields (Course, Section, Term, Days, Start Time, End Time) are required.", None, None
+
+        if term not in VALID_TERMS:
+            return False, "Invalid term. Allowed: FALL, SPRING, SUMMER.", None, None
 
         day_list = [d.strip().capitalize() for d in days_str.split(",") if d.strip()]
         if not day_list:
@@ -205,18 +184,14 @@ class OfferingModel:
             t_start = datetime.strptime(start_time, "%H:%M").time()
             t_end = datetime.strptime(end_time, "%H:%M").time()
         except ValueError:
-            return False, "Invalid time format. Must be HH:MM in 24-hour format (e.g. 09:30, 14:00).", None, None
+            return False, "Invalid time format. Must be HH:MM in 24-hour format.", None, None
 
         if t_start >= t_end:
             return False, "Start time must be strictly earlier than end time.", None, None
 
-        conn = get_db_connection()
-        try:
-            course = conn.execute("SELECT code FROM courses WHERE code = ?", (course_code,)).fetchone()
-            if not course:
-                return False, "Selected course does not exist.", None, None
-        finally:
-            conn.close()
+        course = conn.execute("SELECT code FROM courses WHERE code = ?", (course_code,)).fetchone()
+        if not course:
+            return False, "Selected course does not exist.", None, None
 
         try:
             capacity = int(capacity)
@@ -230,7 +205,6 @@ class OfferingModel:
 
     @staticmethod
     def _check_instructor_conflict(conn, instructor_id, term, normalized_days, start_time, end_time, exclude_offering_id=None):
-        """التحقق من عدم وجود تعارض في جدول الدكتور (نفس اليوم ووقت متقاطع في نفس الترم)"""
         if not instructor_id:
             return None
 
@@ -268,31 +242,38 @@ class OfferingModel:
 
     @staticmethod
     def add_offering(course_code, section, term, days, start_time, end_time, capacity, instructor_id=None):
-        _ensure_instructor_column()
-        course_code = (course_code or "").strip().upper()
-        section = (section or "").strip()
-        term = (term or "").strip().upper()
-
-        is_valid, msg, parsed_capacity, normalized_days = OfferingModel._validate_offering_fields(
-            course_code, section, term, days, start_time, end_time, capacity
-        )
-        if not is_valid:
-            return False, msg
-
-        parsed_instructor = int(instructor_id) if instructor_id and str(instructor_id).isdigit() else None
+        if instructor_id and str(instructor_id).strip() != "":
+            if not str(instructor_id).isdigit():
+                return False, "Invalid instructor ID. Must be a number."
+            parsed_instructor = int(instructor_id)
+        else:
+            parsed_instructor = None
 
         conn = get_db_connection()
         try:
+            if parsed_instructor:
+                user = conn.execute("SELECT role, status FROM users WHERE id = ?", (parsed_instructor,)).fetchone()
+                if not user or user['role'] != 'instructor':
+                    return False, "Selected user is not an instructor."
+                if user['status'] != 'active':
+                    return False, "Selected instructor is not active."
+
+            is_valid, msg, parsed_capacity, normalized_days = OfferingModel._validate_offering_fields(
+                course_code, section, term, days, start_time, end_time, capacity, conn
+            )
+            if not is_valid:
+                return False, msg
+
             duplicate = conn.execute(
                 "SELECT id FROM offerings WHERE course_code = ? AND section = ? AND term = ?",
-                (course_code, section, term)
+                (course_code.strip().upper(), section.strip(), term.strip().upper())
             ).fetchone()
 
             if duplicate:
                 return False, f"An offering for course {course_code}, section {section} in term '{term}' already exists!"
 
             conflict_msg = OfferingModel._check_instructor_conflict(
-                conn, parsed_instructor, term, normalized_days, start_time, end_time
+                conn, parsed_instructor, term.strip().upper(), normalized_days, start_time, end_time
             )
             if conflict_msg:
                 return False, conflict_msg
@@ -300,7 +281,7 @@ class OfferingModel:
             conn.execute(
                 """INSERT INTO offerings (course_code, section, term, days, start_time, end_time, capacity, instructor_id)
                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)""",
-                (course_code, section, term, normalized_days, (start_time or "").strip(), (end_time or "").strip(), parsed_capacity, parsed_instructor)
+                (course_code.strip().upper(), section.strip(), term.strip().upper(), normalized_days, start_time.strip(), end_time.strip(), parsed_capacity, parsed_instructor)
             )
             conn.commit()
             return True, "Offering added successfully!"
@@ -309,35 +290,50 @@ class OfferingModel:
 
     @staticmethod
     def update_offering(offering_id, section, term, days, start_time, end_time, capacity, instructor_id=None):
-        _ensure_instructor_column()
-        offering = OfferingModel.get_offering_by_id(offering_id)
-        if not offering:
-            return False, "Offering not found."
-
-        course_code = offering['course_code']
-        section = (section or "").strip()
-        term = (term or "").strip().upper()
-
-        is_valid, msg, parsed_capacity, normalized_days = OfferingModel._validate_offering_fields(
-            course_code, section, term, days, start_time, end_time, capacity
-        )
-        if not is_valid:
-            return False, msg
-
-        parsed_instructor = int(instructor_id) if instructor_id and str(instructor_id).isdigit() else None
-
         conn = get_db_connection()
         try:
+            offering = conn.execute("SELECT * FROM offerings WHERE id = ?", (int(offering_id),)).fetchone()
+            if not offering:
+                return False, "Offering not found."
+
+            if instructor_id and str(instructor_id).strip() != "":
+                if not str(instructor_id).isdigit():
+                    return False, "Invalid instructor ID. Must be a number."
+                parsed_instructor = int(instructor_id)
+            else:
+                parsed_instructor = None
+
+            if parsed_instructor:
+                user = conn.execute("SELECT role, status FROM users WHERE id = ?", (parsed_instructor,)).fetchone()
+                if not user or user['role'] != 'instructor':
+                    return False, "Selected user is not an instructor."
+                if user['status'] != 'active':
+                    return False, "Selected instructor is not active."
+
+            is_valid, msg, parsed_capacity, normalized_days = OfferingModel._validate_offering_fields(
+                offering['course_code'], section, term, days, start_time, end_time, capacity, conn
+            )
+            if not is_valid:
+                return False, msg
+
             duplicate = conn.execute(
                 "SELECT id FROM offerings WHERE course_code = ? AND section = ? AND term = ? AND id != ?",
-                (course_code, section, term, int(offering_id))
+                (offering['course_code'], section.strip(), term.strip().upper(), int(offering_id))
             ).fetchone()
 
             if duplicate:
-                return False, f"An offering for course {course_code}, section {section} in term '{term}' already exists!"
+                return False, f"An offering for course {offering['course_code']}, section {section} in term '{term}' already exists!"
+
+            has_students = conn.execute("SELECT 1 FROM student_schedules WHERE offering_id = ?", (int(offering_id),)).fetchone()
+            if has_students:
+                if (offering['days'] != normalized_days or 
+                    offering['start_time'] != start_time.strip() or 
+                    offering['end_time'] != end_time.strip() or 
+                    offering['term'] != term.strip().upper()):
+                    return False, "Cannot change schedule or term because students are already enrolled."
 
             conflict_msg = OfferingModel._check_instructor_conflict(
-                conn, parsed_instructor, term, normalized_days, start_time, end_time, exclude_offering_id=offering_id
+                conn, parsed_instructor, term.strip().upper(), normalized_days, start_time, end_time, exclude_offering_id=offering_id
             )
             if conflict_msg:
                 return False, conflict_msg
@@ -346,7 +342,7 @@ class OfferingModel:
                 """UPDATE offerings 
                    SET section = ?, term = ?, days = ?, start_time = ?, end_time = ?, capacity = ?, instructor_id = ?
                    WHERE id = ?""",
-                (section, term, normalized_days, (start_time or "").strip(), (end_time or "").strip(), parsed_capacity, parsed_instructor, int(offering_id))
+                (section.strip(), term.strip().upper(), normalized_days, start_time.strip(), end_time.strip(), parsed_capacity, parsed_instructor, int(offering_id))
             )
             conn.commit()
             return True, "Offering updated successfully!"
@@ -355,7 +351,6 @@ class OfferingModel:
 
     @staticmethod
     def delete_offering(offering_id):
-        _ensure_instructor_column()
         try:
             offering_id = int(offering_id)
         except (TypeError, ValueError):
@@ -367,10 +362,9 @@ class OfferingModel:
             if not offering:
                 return False, "Offering not found."
 
-            try:
-                conn.execute("DELETE FROM student_schedules WHERE offering_id = ?", (offering_id,))
-            except Exception:
-                pass
+            has_students = conn.execute("SELECT 1 FROM student_schedules WHERE offering_id = ?", (offering_id,)).fetchone()
+            if has_students:
+                return False, "Cannot delete offering because students are enrolled in it."
 
             conn.execute("DELETE FROM offerings WHERE id = ?", (offering_id,))
             conn.commit()
@@ -386,7 +380,13 @@ class PrerequisiteModel:
     def get_all_prerequisites():
         conn = get_db_connection()
         try:
-            prereqs = conn.execute("SELECT * FROM prerequisites").fetchall()
+            prereqs = conn.execute("""
+                SELECT p.*, c1.name as course_name, c2.name as prereq_name 
+                FROM prerequisites p
+                JOIN courses c1 ON p.course_code = c1.code
+                JOIN courses c2 ON p.prereq_code = c2.code
+                ORDER BY p.course_code
+            """).fetchall()
             return [dict(p) for p in prereqs]
         finally:
             conn.close()
@@ -402,8 +402,6 @@ class PrerequisiteModel:
         try:
             prereq = conn.execute("SELECT * FROM prerequisites WHERE id = ?", (prereq_id,)).fetchone()
             return dict(prereq) if prereq else None
-        except Exception:
-            return None
         finally:
             conn.close()
 
@@ -423,18 +421,12 @@ class PrerequisiteModel:
                 if curr == course_code:
                     return True
 
-                try:
-                    if ignore_id is not None:
-                        rows = conn.execute(
-                            "SELECT prereq_code FROM prerequisites WHERE course_code = ? AND id != ?", 
-                            (curr, ignore_id)
-                        ).fetchall()
-                    else:
-                        rows = conn.execute(
-                            "SELECT prereq_code FROM prerequisites WHERE course_code = ?", 
-                            (curr,)
-                        ).fetchall()
-                except Exception:
+                if ignore_id is not None:
+                    rows = conn.execute(
+                        "SELECT prereq_code FROM prerequisites WHERE course_code = ? AND id != ?", 
+                        (curr, ignore_id)
+                    ).fetchall()
+                else:
                     rows = conn.execute(
                         "SELECT prereq_code FROM prerequisites WHERE course_code = ?", 
                         (curr,)
@@ -477,7 +469,7 @@ class PrerequisiteModel:
                 return False, "This prerequisite relation already exists!"
 
             if PrerequisiteModel._has_circular_dependency(course_code, prereq_code, conn=conn):
-                return False, f"Cannot add dependency! Doing so creates a circular loop ({course_code} -> {prereq_code})."
+                return False, f"Cannot add dependency! Doing so creates a circular loop."
 
             conn.execute(
                 "INSERT INTO prerequisites (course_code, prereq_code) VALUES (?, ?)",
@@ -509,33 +501,21 @@ class PrerequisiteModel:
             if course_code == new_prereq_code:
                 return False, "A course cannot be a prerequisite of itself!"
 
-            try:
-                existing = conn.execute(
-                    "SELECT 1 FROM prerequisites WHERE id != ? AND course_code = ? AND prereq_code = ?",
-                    (int(prereq_id), course_code, new_prereq_code)
-                ).fetchone()
-            except Exception:
-                existing = conn.execute(
-                    "SELECT 1 FROM prerequisites WHERE course_code = ? AND prereq_code = ?",
-                    (course_code, new_prereq_code)
-                ).fetchone()
-
+            existing = conn.execute(
+                "SELECT 1 FROM prerequisites WHERE id != ? AND course_code = ? AND prereq_code = ?",
+                (int(prereq_id), course_code, new_prereq_code)
+            ).fetchone()
+            
             if existing:
                 return False, "This prerequisite relation already exists!"
 
             if PrerequisiteModel._has_circular_dependency(course_code, new_prereq_code, ignore_id=int(prereq_id), conn=conn):
-                return False, f"Cannot update dependency! Doing so creates a circular loop ({course_code} -> {new_prereq_code})."
+                return False, f"Cannot update dependency! Doing so creates a circular loop."
 
-            try:
-                conn.execute(
-                    "UPDATE prerequisites SET prereq_code = ? WHERE id = ?",
-                    (new_prereq_code, int(prereq_id))
-                )
-            except Exception:
-                conn.execute(
-                    "UPDATE prerequisites SET prereq_code = ? WHERE course_code = ?",
-                    (new_prereq_code, course_code)
-                )
+            conn.execute(
+                "UPDATE prerequisites SET prereq_code = ? WHERE id = ?",
+                (new_prereq_code, int(prereq_id))
+            )
             conn.commit()
             return True, "Prerequisite relation updated successfully!"
         finally:
@@ -545,11 +525,11 @@ class PrerequisiteModel:
     def delete_prerequisite(prereq_id):
         conn = get_db_connection()
         try:
-            try:
-                prereq_id_int = int(prereq_id)
-                conn.execute("DELETE FROM prerequisites WHERE id = ?", (prereq_id_int,))
-            except Exception:
-                conn.execute("DELETE FROM prerequisites WHERE ROWID = ?", (prereq_id,))
+            prereq = conn.execute("SELECT id FROM prerequisites WHERE id = ?", (int(prereq_id),)).fetchone()
+            if not prereq:
+                return False, "Prerequisite relation not found."
+                
+            conn.execute("DELETE FROM prerequisites WHERE id = ?", (int(prereq_id),))
             conn.commit()
             return True, "Prerequisite deleted successfully!"
         finally:
@@ -561,31 +541,32 @@ class StudentManagementModel:
     def get_users_by_role(role="student"):
         conn = get_db_connection()
         try:
-            try:
-                users = conn.execute(
-                    "SELECT id, full_name, email, university_id, role, COALESCE(status, 'active') as status FROM users WHERE role = ?",
-                    (role,)
-                ).fetchall()
-            except Exception:
-                users = conn.execute(
-                    "SELECT id, full_name, email, university_id, role, 'active' as status FROM users WHERE role = ?",
-                    (role,)
-                ).fetchall()
+            users = conn.execute(
+                "SELECT id, full_name, email, university_id, role, status FROM users WHERE role = ? ORDER BY full_name",
+                (role,)
+            ).fetchall()
             return [dict(u) for u in users]
         finally:
             conn.close()
 
     @staticmethod
-    def update_student_status(user_id, new_status):
-        if new_status not in ['active', 'pending']:
+    def update_student_status(admin_id, user_id, new_status):
+        if new_status not in ['active', 'pending', 'rejected']:
             return False, "Invalid status value."
+
+        if int(admin_id) == int(user_id):
+            return False, "You cannot change your own status."
 
         conn = get_db_connection()
         try:
-            conn.execute(
-                "UPDATE users SET status = ? WHERE id = ?",
-                (new_status, int(user_id))
-            )
+            user = conn.execute("SELECT id, role FROM users WHERE id = ?", (int(user_id),)).fetchone()
+            if not user:
+                return False, "User not found."
+            
+            if user['role'] == 'admin' and new_status != 'active':
+                return False, "Cannot change an administrator's status."
+
+            conn.execute("UPDATE users SET status = ? WHERE id = ?", (new_status, int(user_id)))
             conn.commit()
             return True, f"Account status updated to {new_status}."
         except Exception as e:
@@ -594,9 +575,19 @@ class StudentManagementModel:
             conn.close()
 
     @staticmethod
-    def delete_student(user_id):
+    def delete_user(admin_id, user_id):
+        if int(admin_id) == int(user_id):
+            return False, "You cannot delete your own account."
+
         conn = get_db_connection()
         try:
+            user = conn.execute("SELECT id, role FROM users WHERE id = ?", (int(user_id),)).fetchone()
+            if not user:
+                return False, "User not found."
+                
+            if user['role'] == 'admin':
+                return False, "Administrator accounts cannot be deleted."
+
             conn.execute("DELETE FROM users WHERE id = ?", (int(user_id),))
             conn.commit()
             return True, "Account deleted successfully."
