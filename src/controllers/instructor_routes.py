@@ -15,8 +15,6 @@ def instructor_required(f):
         return f(*args, **kwargs)
     return decorated_function
 
-
-# 1. لوحة الدكتور (قائمة الكورسات الخاصة به)
 @instructor_bp.route('/my-courses')
 @instructor_required
 def my_courses():
@@ -24,8 +22,6 @@ def my_courses():
     courses = InstructorModel.get_assigned_courses(instructor_id)
     return render_template('instructor/dashboard.html', courses=courses)
 
-
-# 2. صفحة تفاصيل الكورس (إدارة الطلاب والدرجات)
 @instructor_bp.route('/course/<int:offering_id>')
 @instructor_required
 def course_details(offering_id):
@@ -38,27 +34,25 @@ def course_details(offering_id):
 
     return render_template('instructor/course_details.html', offering=offering, students=students)
 
-
-# 3. حفظ درجة الطالب
 @instructor_bp.route('/update-grade', methods=['POST'])
 @instructor_required
 def update_grade():
     schedule_id = request.form.get('schedule_id')
     grade = request.form.get('grade')
     offering_id = request.form.get('offering_id')
+    instructor_id = session.get('user_id')
 
-    success, msg = InstructorModel.update_student_grade(schedule_id, grade)
+    success, msg = InstructorModel.update_student_grade(schedule_id, grade, instructor_id, offering_id)
     flash(msg, 'success' if success else 'danger')
     return redirect(url_for('instructor.course_details', offering_id=offering_id))
 
-
-# 4. حذف طالب من الكورس (Drop)
 @instructor_bp.route('/drop-student', methods=['POST'])
 @instructor_required
 def drop_student():
     schedule_id = request.form.get('schedule_id')
     offering_id = request.form.get('offering_id')
+    instructor_id = session.get('user_id')
 
-    success, msg = InstructorModel.remove_student_from_course(schedule_id)
+    success, msg = InstructorModel.remove_student_from_course(schedule_id, instructor_id, offering_id)
     flash(msg, 'success' if success else 'danger')
     return redirect(url_for('instructor.course_details', offering_id=offering_id))

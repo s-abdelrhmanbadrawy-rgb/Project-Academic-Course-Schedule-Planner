@@ -44,8 +44,22 @@ class StudentCourseModel:
 
         query += " ORDER BY c.code, o.section"
         offerings = conn.execute(query, params).fetchall()
+
+        prereq_rows = conn.execute(
+            "SELECT course_code, prereq_code FROM prerequisites"
+        ).fetchall()
+        prereq_map = {}
+        for row in prereq_rows:
+            prereq_map.setdefault(row['course_code'].upper(), []).append(row['prereq_code'].upper())
+
         conn.close()
-        return [dict(row) for row in offerings]
+
+        result = []
+        for row in offerings:
+            item = dict(row)
+            item['prerequisites'] = ", ".join(prereq_map.get(item['course_code'].upper(), [])) or "None"
+            result.append(item)
+        return result
 
     @staticmethod
     def get_student_gpa_stats(user_id, current_term=None):
@@ -61,13 +75,17 @@ class StudentCourseModel:
 
             total_points = 0.0
             total_credits = 0
-
             sem_points = 0.0
             sem_credits = 0
 
             for r in records:
                 grade_str = str(r['grade']).strip().upper()
                 credits = int(r['credits'])
+
+                if grade_str not in GRADE_POINTS:
+                    base_grade = grade_str[0] if grade_str else 'F'
+                    if base_grade in GRADE_POINTS:
+                        grade_str = base_grade
 
                 if grade_str in GRADE_POINTS:
                     points = GRADE_POINTS[grade_str] * credits
@@ -80,7 +98,6 @@ class StudentCourseModel:
 
             cgpa = round(total_points / total_credits, 2) if total_credits > 0 else 0.0
             sgpa = round(sem_points / sem_credits, 2) if sem_credits > 0 else 0.0
-
             max_allowed_credits = 12 if (total_credits > 0 and cgpa < 2.0) else 19
 
             return {
@@ -93,34 +110,66 @@ class StudentCourseModel:
             conn.close()
 
     @staticmethod
+    def _check_prerequisites(user_id, course_code, conn):
+        course_code = (course_code or "").strip().upper()
+        prereqs = conn.execute(
+            "SELECT prereq_code FROM prerequisites WHERE course_code = ?", (course_code,)
+        ).fetchall()
+
+        if not prereqs:
+            return []
+            
+        passed_rows = conn.execute("""
+            SELECT DISTINCT o.course_code
+            FROM student_schedules s
+            JOIN offerings o ON s.offering_id = o.id
+            WHERE s.user_id = ?
+              AND s.grade IS NOT NULL
+              AND s.grade != 'N/A'
+              AND s.grade != 'F'
+        """, (int(user_id),)).fetchall()
+
+        passed_codes = {row['course_code'].upper() for row in passed_rows}
+        unmet = [
+            row['prereq_code'].upper()
+            for row in prereqs
+            if row['prereq_code'].upper() not in passed_codes
+        ]
+        return unmet
+
+    @staticmethod
     def save_student_schedule(user_id, offering_ids, current_term="FALL"):
         conn = get_db_connection()
         try:
             offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
             requested_credits = sum([int(o['credits']) for o in offerings])
-
-            seen_in_request = set()
-            for off in offerings:
-                code = off['course_code'].upper()
-                if code in seen_in_request:
-                    return False, f"You cannot select multiple sections for the same course ({code})."
-                seen_in_request.add(code)
-
-            all_student_courses = StudentCourseModel.get_student_saved_schedule(user_id)
-            already_registered_codes = {
-                item['course_code'].upper()
-                for item in all_student_courses
-                if str(item.get('grade', 'N/A')).strip().upper() != 'F'
-            }
+            
+            all_student_courses = StudentCourseModel.get_student_saved_schedule(user_id, current_term)
+            already_registered_codes = {item['course_code'].upper() for item in all_student_courses}
 
             for off in offerings:
                 code = off['course_code'].upper()
                 if code in already_registered_codes:
-                    return False, f"You have already registered for course {code} (cannot register the same course again even in a different section)."
+                    return False, f"You are already registered for {code} in {current_term}."
+
+            for off in offerings:
+                unmet = StudentCourseModel._check_prerequisites(user_id, off['course_code'], conn)
+                if unmet:
+                    return False, f"Cannot register for {off['course_code']}: missing prerequisite(s) -> {', '.join(unmet)}."
+
+            for off in offerings:
+                enrolled_row = conn.execute(
+                    "SELECT COUNT(*) as cnt FROM student_schedules WHERE offering_id = ?",
+                    (int(off['offering_id']),)
+                ).fetchone()
+                enrolled_count = enrolled_row['cnt'] if enrolled_row else 0
+                capacity = int(off.get('capacity') or 0)
+                if capacity > 0 and enrolled_count >= capacity:
+                    return False, f"Section full: {off['course_code']} (Section {off['section']}) is at capacity ({enrolled_count}/{capacity})."
 
             stats = StudentCourseModel.get_student_gpa_stats(user_id, current_term)
             if requested_credits > stats['max_allowed_credits']:
-                return False, f"Maximum credit limit exceeded! Your current GPA ({stats['cgpa']}) allows up to {stats['max_allowed_credits']} credits, but you selected {requested_credits} credits."
+                return False, f"Maximum credit limit exceeded! Your current GPA ({stats['cgpa']}) allows up to {stats['max_allowed_credits']} credits."
 
             for off_id in offering_ids:
                 conn.execute(
@@ -206,7 +255,7 @@ class StudentCourseModel:
 
                     if max(t1_start, t2_start) < min(t1_end, t2_end):
                         days_str = ", ".join(common_days)
-                        return True, f"Time Conflict Detected: '{o1['course_code']} (Sec {o1['section']})' and '{o2['course_code']} (Sec {o2['section']})' overlap on {days_str}."
+                        return True, f"Time Conflict Detected: '{o1['course_code']}' and '{o2['course_code']}' overlap on {days_str}."
         return False, ""
 
     @staticmethod
