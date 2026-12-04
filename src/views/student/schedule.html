@@ -6,7 +6,6 @@
 <div class="d-flex justify-content-between align-items-center mb-3 mt-3">
     <h2>Weekly Class Schedule ({{ selected_term }})</h2>
     
-    <!-- Semester Selector -->
     <div class="d-flex align-items-center gap-2">
         <form method="GET" action="{{ url_for('student.view_schedule') }}" class="d-flex align-items-center gap-2">
             <label class="fw-bold text-nowrap">Semester:</label>
@@ -72,7 +71,6 @@
     </div>
 </div>
 
-<!-- Registered Credits & GPA Section below Timetable -->
 <div class="card shadow-sm border-primary mb-4 bg-light">
     <div class="card-body">
         <div class="row text-center align-items-center">
@@ -87,9 +85,13 @@
             </div>
             <div class="col-md-3 border-end">
                 <h6 class="text-muted mb-1">Cumulative GPA (CGPA)</h6>
-                <h3 class="fw-bold {% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}text-danger{% else %}text-success{% endif %} mb-0">
-                    {{ gpa_stats.cgpa }}
-                </h3>
+                {% if gpa_stats.total_graded_credits > 0 %}
+                    <h3 class="fw-bold {% if gpa_stats.cgpa < 2.0 %}text-danger{% else %}text-success{% endif %} mb-0">
+                        {{ gpa_stats.cgpa }}
+                    </h3>
+                {% else %}
+                    <h3 class="fw-bold text-muted mb-0">GPA unavailable</h3>
+                {% endif %}
             </div>
             <div class="col-md-3">
                 <h6 class="text-muted mb-1">Academic Status</h6>

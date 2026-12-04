@@ -34,17 +34,29 @@
                             <td>{{ st.full_name }}</td>
                             <td>{{ st.email }}</td>
                             <td>
-                                <!-- Grade Form -->
                                 <form method="POST" action="{{ url_for('instructor.update_grade') }}" class="d-flex gap-2">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                     <input type="hidden" name="schedule_id" value="{{ st.schedule_id }}">
                                     <input type="hidden" name="offering_id" value="{{ offering.id }}">
-                                    <input type="text" name="grade" class="form-control form-control-sm text-center fw-bold" value="{{ st.grade or 'N/A' }}" style="width: 80px;" placeholder="e.g. A+">
+                                    <select name="grade" class="form-select form-select-sm text-center fw-bold">
+                                        <option value="N/A" {% if not st.grade or st.grade == 'N/A' %}selected{% endif %}>N/A</option>
+                                        <option value="A+" {% if st.grade == 'A+' %}selected{% endif %}>A+</option>
+                                        <option value="A" {% if st.grade == 'A' %}selected{% endif %}>A</option>
+                                        <option value="A-" {% if st.grade == 'A-' %}selected{% endif %}>A-</option>
+                                        <option value="B+" {% if st.grade == 'B+' %}selected{% endif %}>B+</option>
+                                        <option value="B" {% if st.grade == 'B' %}selected{% endif %}>B</option>
+                                        <option value="B-" {% if st.grade == 'B-' %}selected{% endif %}>B-</option>
+                                        <option value="C+" {% if st.grade == 'C+' %}selected{% endif %}>C+</option>
+                                        <option value="C" {% if st.grade == 'C' %}selected{% endif %}>C</option>
+                                        <option value="C-" {% if st.grade == 'C-' %}selected{% endif %}>C-</option>
+                                        <option value="D+" {% if st.grade == 'D+' %}selected{% endif %}>D+</option>
+                                        <option value="D" {% if st.grade == 'D' %}selected{% endif %}>D</option>
+                                        <option value="F" {% if st.grade == 'F' %}selected{% endif %}>F</option>
+                                    </select>
                                     <button type="submit" class="btn btn-sm btn-success">Save</button>
                                 </form>
                             </td>
                             <td>
-                                <!-- Drop Student Form -->
                                 <form method="POST" action="{{ url_for('instructor.drop_student') }}" onsubmit="return confirm('Are you sure you want to drop {{ st.full_name }} from this course?');">
                                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                     <input type="hidden" name="schedule_id" value="{{ st.schedule_id }}">

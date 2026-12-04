@@ -69,7 +69,6 @@
 </style>
 
 <div class="container py-4">
-    <!-- Header Area -->
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="fw-bold text-dark mb-1" style="letter-spacing: -0.5px;">Course Catalog & Registration</h2>
@@ -89,7 +88,6 @@
         {% endif %}
     </div>
 
-    <!-- Smart Filter Form -->
     <div class="card mb-4 border-0">
         <div class="card-body p-4">
             <form method="GET" action="{{ url_for('student.search_courses') }}" class="row g-3 align-items-end">
@@ -139,7 +137,6 @@
         </div>
     </div>
 
-    <!-- Courses Form -->
     <form method="POST" action="{{ url_for('student.register_courses') }}" id="coursesForm">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <input type="hidden" name="term" value="{{ selected_term }}"/>
@@ -173,6 +170,7 @@
                                 <th>Days</th>
                                 <th>Time</th>
                                 <th>Capacity</th>
+                                <th>Prerequisites</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -196,6 +194,13 @@
                                 <td class="fw-medium">{{ o.days }}</td>
                                 <td><small class="fw-bold text-muted">{{ o.start_time }} - {{ o.end_time }}</small></td>
                                 <td><span class="badge bg-light text-secondary border">{{ o.capacity }}</span></td>
+                                <td>
+                                    {% if o.prerequisites and o.prerequisites != 'None' %}
+                                        <span class="badge bg-warning text-dark">{{ o.prerequisites }}</span>
+                                    {% else %}
+                                        <span class="text-muted small">None</span>
+                                    {% endif %}
+                                </td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -203,7 +208,7 @@
                 </div>
                 {% else %}
                 <div class="p-5 text-center">
-                    <h5 class="text-muted fw-bold">No course offerings found matching your criteria for <strong>{{ selected_term }}</strong>.</h5>
+                    <h5 class="text-muted fw-bold">No course offerings are currently available for <strong>{{ selected_term }}</strong>.</h5>
                     <p class="text-secondary small">Try changing the semester or filter options above.</p>
                 </div>
                 {% endif %}

@@ -10,8 +10,9 @@ def student_required(f):
     def decorated_function(*args, **kwargs):
         if 'user_id' not in session:
             return redirect(url_for('auth.login'))
-        if session.get('role') not in ['student', 'admin']:
-            return redirect(url_for('auth.login'))
+        if session.get('role') != 'student':
+            flash("Access restricted to students only.", "danger")
+            return redirect(url_for('home'))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -58,7 +59,6 @@ def register_courses():
 
     selected_offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
 
-    # فحص التعارض الزمني
     has_conflict, conflict_msg = StudentCourseModel.check_time_conflicts(selected_offerings)
     if has_conflict:
         flash(conflict_msg, "danger")
