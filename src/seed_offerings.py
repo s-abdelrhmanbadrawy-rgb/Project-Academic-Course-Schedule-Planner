@@ -1,4 +1,3 @@
-# seed_offerings.py
 import random
 from db import get_db_connection
 
@@ -15,9 +14,7 @@ TERMS = ["FALL", "SPRING", "SUMMER"]
 def auto_populate_offerings():
     conn = get_db_connection()
     try:
-        # جلب جميع الكورسات
         courses = conn.execute("SELECT code FROM courses").fetchall()
-        # جلب جميع المحاضرين/الدكاترة
         instructors = conn.execute("SELECT id FROM users WHERE role = 'instructor'").fetchall()
         instructor_ids = [inst['id'] for inst in instructors] if instructors else [None]
 
@@ -29,10 +26,8 @@ def auto_populate_offerings():
         for idx, course in enumerate(courses):
             code = course['code']
             
-            # التحقق هل الكورس له طرح (Offering) مسبقاً أم لا
             existing = conn.execute("SELECT id FROM offerings WHERE course_code = ?", (code,)).fetchone()
             if not existing:
-                # توزيع الترمات: نص الكورسات Fall، ونصها Spring، وقليل منها Summer
                 if idx % 3 == 0:
                     term = "FALL"
                 elif idx % 3 == 1:

@@ -4,7 +4,6 @@ from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
 from db import get_db_connection
 
-# تحميل متغيرات البيئة من ملف .env بنفس طريقة config.py
 basedir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 load_dotenv(os.path.join(basedir, '.env'))
 
@@ -15,7 +14,6 @@ def init_db():
     with open(schema_path, 'r', encoding='utf-8') as f:
         conn.executescript(f.read())
 
-    # قراءة بيانات الأدمن من ملف .env
     admin_email = os.environ.get('ADMIN_EMAIL', 'admin@academic.edu').strip().lower()
     admin_password = os.environ.get('ADMIN_PASSWORD', 'Admin123456')
     admin_id = os.environ.get('ADMIN_UNIVERSITY_ID', 'ADM001').strip()
@@ -30,7 +28,6 @@ def init_db():
         )
         print(f"Initial Admin user created with password from .env successfully.")
     else:
-        # تحديث كلمة المرور للحساب الموجود بالفعل إذا تم تغييرها في .env
         conn.execute(
             "UPDATE users SET password_hash = ? WHERE email = ?",
             (generate_password_hash(admin_password), admin_email)
