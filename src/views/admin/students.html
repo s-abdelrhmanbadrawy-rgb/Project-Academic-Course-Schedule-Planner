@@ -1,8 +1,12 @@
 {% extends "base.html" %}
 
+{% block title %}Accounts & Approvals - Admin{% endblock %}
+
 {% block content %}
 <div class="container mt-4">
-    <h2 class="mb-4">Manage System Accounts</h2>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Accounts & Approvals</h2>
+    </div>
 
     <!-- Nav tabs -->
     <ul class="nav nav-tabs mb-4" id="accountTabs" role="tablist">
@@ -10,7 +14,7 @@
             <button class="nav-link active fw-bold" id="students-tab" data-bs-toggle="tab" data-bs-target="#students" type="button" role="tab">Students</button>
         </li>
         <li class="nav-item" role="presentation">
-            <button class="nav-link fw-bold text-primary" id="instructors-tab" data-bs-toggle="tab" data-bs-target="#instructors" type="button" role="tab">Instructors / Doctors ‍</button>
+            <button class="nav-link fw-bold text-primary" id="instructors-tab" data-bs-toggle="tab" data-bs-target="#instructors" type="button" role="tab">Instructors / Doctors</button>
         </li>
     </ul>
 
@@ -42,22 +46,29 @@
                                     <td>
                                         {% if s.status == 'pending' %}
                                             <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif s.status == 'rejected' %}
+                                            <span class="badge bg-danger">Rejected</span>
                                         {% else %}
                                             <span class="badge bg-success">Active</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <div class="d-flex gap-2">
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            {% if s.status != 'active' %}
                                             <form method="POST" action="{{ url_for('admin.update_student_status', user_id=s.id) }}">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                                {% if s.status == 'pending' %}
-                                                    <input type="hidden" name="status" value="active">
-                                                    <button type="submit" class="btn btn-sm btn-success">Approve / Activate</button>
-                                                {% else %}
-                                                    <input type="hidden" name="status" value="pending">
-                                                    <button type="submit" class="btn btn-sm btn-warning">Set Pending</button>
-                                                {% endif %}
+                                                <input type="hidden" name="status" value="active">
+                                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
                                             </form>
+                                            {% endif %}
+
+                                            {% if s.status != 'rejected' %}
+                                            <form method="POST" action="{{ url_for('admin.update_student_status', user_id=s.id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                                <input type="hidden" name="status" value="rejected">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                            </form>
+                                            {% endif %}
 
                                             <form method="POST" action="{{ url_for('admin.delete_student', user_id=s.id) }}" onsubmit="return confirm('Are you sure you want to delete this account?');">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
@@ -104,22 +115,29 @@
                                     <td>
                                         {% if i.status == 'pending' %}
                                             <span class="badge bg-warning text-dark">Pending</span>
+                                        {% elif i.status == 'rejected' %}
+                                            <span class="badge bg-danger">Rejected</span>
                                         {% else %}
                                             <span class="badge bg-success">Active</span>
                                         {% endif %}
                                     </td>
                                     <td>
-                                        <div class="d-flex gap-2">
+                                        <div class="d-flex gap-2 flex-wrap">
+                                            {% if i.status != 'active' %}
                                             <form method="POST" action="{{ url_for('admin.update_student_status', user_id=i.id) }}">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                                                {% if i.status == 'pending' %}
-                                                    <input type="hidden" name="status" value="active">
-                                                    <button type="submit" class="btn btn-sm btn-success">Approve Doctor</button>
-                                                {% else %}
-                                                    <input type="hidden" name="status" value="pending">
-                                                    <button type="submit" class="btn btn-sm btn-warning">Set Pending</button>
-                                                {% endif %}
+                                                <input type="hidden" name="status" value="active">
+                                                <button type="submit" class="btn btn-sm btn-success">Approve</button>
                                             </form>
+                                            {% endif %}
+
+                                            {% if i.status != 'rejected' %}
+                                            <form method="POST" action="{{ url_for('admin.update_student_status', user_id=i.id) }}">
+                                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                                <input type="hidden" name="status" value="rejected">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">Reject</button>
+                                            </form>
+                                            {% endif %}
 
                                             <form method="POST" action="{{ url_for('admin.delete_student', user_id=i.id) }}" onsubmit="return confirm('Are you sure you want to delete this doctor account?');">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>

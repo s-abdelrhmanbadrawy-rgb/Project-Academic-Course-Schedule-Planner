@@ -1,19 +1,41 @@
-# Project-Academic-Course-Schedule-Planner
+# Academic Course & Schedule Planner
 
+A web-based academic planning system built with Python (Flask). The system follows the Model-View-Controller (MVC) architectural pattern and uses SQLite as its database.
 
-# Academic Course Schedule Planner - Admin Module
+This project was developed for the CSAI 203 - Introduction to Software Engineering course (Fall 2026).
 
-A Flask-based web application for managing academic courses, sections, schedules, and prerequisite rule sets.
+## Team Members
+- Abdelrhman Ahmed Badrawy (202401576)
+- Rowida Sayed (202402291)
+- Omar Assem (202505920)
+- Mariam Samir (202505619)
 
-## Features
-- **FR-17 Course Management:** Full CRUD operations with whole-number credit enforcement and duplicate/deletion protections.
-- **FR-18 Course Offerings:** Section and schedule management with strict time-slot (`start_time < end_time`) and non-negative capacity validations.
-- **FR-19 Prerequisite Rules:** Dependency mapping with automated Graph Search (BFS) cycle prevention for direct and chained loops.
-- **Security:** Administrative route access control via `@admin_required` decorator and POST-based state modifications.
+## Features Implemented (Phase 4)
+- Authentication: Registration (with admin approval workflow), Login, Logout, Forgot/Reset Password.
+- Admin Module (FR-17, FR-18, FR-19): Course Management, Course Offerings, Prerequisites (with cycle prevention), and Account Management.
+- Student Module: Course search, registering for sections (with prerequisite checks), generating conflict-free timetables, and calculating GPA.
+- Instructor Module: Viewing assigned courses, viewing enrolled students, and entering/updating grades.
 
-## Setup & Running Locally
+## Technology Stack
+- Backend: Python 3, Flask (Blueprints)
+- Database: SQLite 3
+- Frontend: Jinja2 Templates, Bootstrap 5
+- Security: Flask-WTF (CSRF Protection), Werkzeug (Password Hashing)
+- Testing: pytest
 
-1. **Activate Virtual Environment:**
-   ```bash
-   # Windows (PowerShell)
-   .\.venv\Scripts\Activate.ps1
+## MVC Directory Structure
+```text
+Project-Academic-Course-Schedule-Planner/
+├── src/
+│   ├── app.py
+│   ├── config.py
+│   ├── db.py
+│   ├── schema.sql
+│   ├── init_db.py
+│   ├── seed_data.py
+│   ├── controllers/
+│   ├── models/
+│   └── views/
+└── tests/
+    ├── test_admin.py
+    └── test_auth.py
