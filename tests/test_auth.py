@@ -149,3 +149,11 @@ def test_fr03_double_logout_safety(client):
     # Second Logout should not raise error
     res2 = client.get('/auth/logout', follow_redirects=True)
     assert res2.status_code == 200
+
+def test_fr01_blank_fields_rejected(client):
+    response = client.post('/auth/register', data={
+        'full_name': '', 'email': '',
+        'password': '', 'confirm_password': ''
+    }, follow_redirects=True)
+
+    assert b"All fields are required" in response.data
