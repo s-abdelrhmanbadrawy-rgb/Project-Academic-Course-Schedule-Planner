@@ -176,10 +176,30 @@ def test_fr01_malformed_email_rejected(client):
 
     assert b"Invalid email address format" in response.data
 
-    
+
 def test_fr02_unknown_email_gives_generic_error(client):
     res = client.post('/auth/login', data={
         'email':'nobody@student.edu', 'password': 'wrongpassword'
     }, follow_redirects=True)
 
-    assert b"Invalid credentials" in res.data    
+    assert b"Invalid credentials" in res.data   
+
+def test_fr03_protected_page_after_logout(client):
+
+    client.post('/auth/register', data={
+        'full_name': 'Alice Smith', 'email': 'alice@student.edu',
+        'university_id': 'STU005', 'security_question': 'What city were you born in?',
+        'security_answer': 'Cairo', 'password': 'secretpassword', 'confirm_password': 'secretpassword'
+    })
+    conn = get_db_connection()
+    conn.execute("UPDATE users SET status = 'active' WHERE email = 'alice@student.edu'")
+    conn.commit()
+    conn.close()
+    client.post('/auth/login', data={
+        'email': 'alice@student.edu',
+        'password': 'secretpassword'
+        })
+    client.get('/auth/logout') 
+    res = client.get('/student/schedule', follow_redirects=True)
+
+    assert b"<title>Login</title>" in res.data
