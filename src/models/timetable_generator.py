@@ -1,54 +1,42 @@
-from datetime import datetime
+"""FR-12: backtracking generation of conflict-free schedules (one section per course)."""
+MAX_RESULTS = 20
+
+def overlaps(a, b):
+    if a["term"] != b["term"]:
+        return False
+    if not set(a["days"].split(",")) & set(b["days"].split(",")):
+        return False
+    return a["start_time"] < b["end_time"] and b["start_time"] < a["end_time"]
+
+def find_conflict(offerings):
+    offerings = list(offerings)
+    for i, a in enumerate(offerings):
+        for b in offerings[i + 1:]:
+            if overlaps(a, b):
+                return a, b
+    return None
 
 class TimetableGenerator:
     @staticmethod
-    def parse_time(time_str):
-        return datetime.strptime(time_str.strip(), "%H:%M").time()
+    def generate_schedules(offerings):
+        groups = {}
+        for o in offerings:
+            groups.setdefault(o["course_code"], []).append(dict(o))
+        lists = list(groups.values())
+        results = []
 
-    @staticmethod
-    def is_time_overlapping(offering1, offering2):
-        days1 = set(offering1['days'].split(','))
-        days2 = set(offering2['days'].split(','))
-
-        if not (days1 & days2):
-            return False
-
-        start1 = TimetableGenerator.parse_time(offering1['start_time'])
-        end1 = TimetableGenerator.parse_time(offering1['end_time'])
-        start2 = TimetableGenerator.parse_time(offering2['start_time'])
-        end2 = TimetableGenerator.parse_time(offering2['end_time'])
-
-        return not (end1 <= start2 or end2 <= start1)
-
-    @classmethod
-    def generate_schedules(cls, selected_offerings):
-        courses_map = {}
-        for off in selected_offerings:
-            code = off['course_code']
-            if code not in courses_map:
-                courses_map[code] = []
-            courses_map[code].append(off)
-
-        valid_schedules = []
-        course_codes = list(courses_map.keys())
-
-        def backtrack(index, current_schedule):
-            if index == len(course_codes):
-                valid_schedules.append(list(current_schedule))
+        def backtrack(i, chosen):
+            if len(results) >= MAX_RESULTS:
                 return
+            if i == len(lists):
+                results.append(list(chosen))
+                return
+            for section in lists[i]:
+                if all(not overlaps(section, c) for c in chosen):
+                    chosen.append(section)
+                    backtrack(i + 1, chosen)
+                    chosen.pop()
 
-            current_code = course_codes[index]
-            for offering in courses_map[current_code]:
-                conflict = False
-                for existing in current_schedule:
-                    if cls.is_time_overlapping(offering, existing):
-                        conflict = True
-                        break
-
-                if not conflict:
-                    current_schedule.append(offering)
-                    backtrack(index + 1, current_schedule)
-                    current_schedule.pop()
-
-        backtrack(0, [])
-        return valid_schedules
+        if lists:
+            backtrack(0, [])
+        return results

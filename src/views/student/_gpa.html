@@ -1,0 +1,4 @@
+<div class="alert alert-info d-flex flex-wrap gap-4 mb-3">
+<span><b>{{ selected_term|capitalize }} GPA:</b> {{ gpa_stats.term_gpa if gpa_stats.term_gpa is not none else 'N/A' }}</span>
+<span><b>Cumulative GPA:</b> {{ gpa_stats.cumulative_gpa if gpa_stats.cumulative_gpa is not none else 'N/A' }}</span>
+<span><b>Credit limit:</b> {{ gpa_stats.max_credits }}</span></div>
