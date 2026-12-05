@@ -175,3 +175,11 @@ def test_fr01_malformed_email_rejected(client):
     }, follow_redirects=True)
 
     assert b"Invalid email address format" in response.data
+
+    
+def test_fr02_unknown_email_gives_generic_error(client):
+    res = client.post('/auth/login', data={
+        'email':'nobody@student.edu', 'password': 'wrongpassword'
+    }, follow_redirects=True)
+
+    assert b"Invalid credentials" in res.data    
