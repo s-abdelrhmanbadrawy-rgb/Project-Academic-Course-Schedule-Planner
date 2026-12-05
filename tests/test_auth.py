@@ -166,3 +166,12 @@ def test_fr01_whitespace_only_name_rejected(client):
     }, follow_redirects=True)
 
     assert b"All fields are required" in response.data
+
+def test_fr01_malformed_email_rejected(client):
+    response = client.post('/auth/register', data={
+        'full_name': 'Test User', 'email': 'xxxx',
+        'university_id': 'STU010', 'security_question': 'What city were you born in?',
+        'security_answer': 'Cairo', 'password': 'yyyyy', 'confirm_password': 'yyyyy'
+    }, follow_redirects=True)
+
+    assert b"Invalid email address format" in response.data
