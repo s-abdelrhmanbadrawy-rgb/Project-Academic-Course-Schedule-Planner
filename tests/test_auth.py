@@ -162,13 +162,6 @@ def test_fr01_whitespace_only_name_rejected(client):
     response = client.post('/auth/register', data={
         'full_name': '   ', 'email': 'badpass@student.edu',
         'university_id': 'STU004', 'security_question': 'What city were you born in?',
-        'security_answer': 'Cairo', 'password': 'password123', 'confirm_password': 'mismatch'
-    }, follow_redirects=True)
-
-def test_fr01_whitespace_only_name_rejected(client):
-    response = client.post('/auth/register', data={
-        'full_name': '   ', 'email': 'badpass@student.edu',
-        'university_id': 'STU004', 'security_question': 'What city were you born in?',
         'security_answer': 'Cairo', 'password': 'password123', 'confirm_password': 'password123'
     }, follow_redirects=True)
 
