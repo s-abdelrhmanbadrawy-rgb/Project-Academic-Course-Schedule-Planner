@@ -1,9 +1,78 @@
-{% extends 'base.html' %}{% block content %}
-<h4>Conflict-free timetables ({{ selected_term|capitalize }})</h4>
-{% for s in schedules %}<div class="card mb-3"><div class="card-body table-responsive"><h6>Option {{ loop.index }}</h6>
-<table class="table table-sm"><thead><tr><th>Course</th><th>Sec</th><th>Days</th><th>Time</th></tr></thead><tbody>
-{% for o in s %}<tr><td>{{ o.course_code }} - {{ o.course_name }}</td><td>{{ o.section }}</td><td>{{ o.days }}</td><td>{{ o.start_time }}-{{ o.end_time }}</td></tr>{% endfor %}</tbody></table>
-<form method="post" action="{{ url_for('student.save_schedule') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="term" value="{{ selected_term }}">
-{% for o in s %}<input type="hidden" name="offering_ids" value="{{ o.offering_id }}">{% endfor %}<button class="btn btn-primary btn-sm">Save this schedule</button></form></div></div>
-{% else %}<div class="alert alert-warning">No conflict-free combination exists for the selected sections.</div>{% endfor %}
-<a class="btn btn-secondary" href="{{ url_for('student.search_courses', term=selected_term) }}">Back</a>{% endblock %}
+{% extends 'base.html' %}
+{% block content %}
+{% set week = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu'] %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Conflict-free timetables ({{ selected_term|capitalize }})</h4>
+  <span class="badge bg-secondary">{{ schedules|length }} option(s)</span>
+</div>
+
+{% for s in schedules %}
+{% set option_no = loop.index %}
+<div class="card mb-3">
+  <div class="card-header d-flex justify-content-between">
+    <b>Option {{ option_no }}</b>
+    <span class="text-muted small">{{ s|sum(attribute='credits') }} credits &middot; {{ s|length }} course(s)</span>
+  </div>
+  <div class="card-body table-responsive">
+
+    {# --- list view --- #}
+    <table class="table table-sm">
+      <thead>
+        <tr><th>Course</th><th>Sec</th><th>Cr</th><th>Days</th><th>Time</th><th>Instructor</th></tr>
+      </thead>
+      <tbody>
+        {% for o in s %}
+        <tr>
+          <td>{{ o.course_code }} - {{ o.course_name }}</td>
+          <td>{{ o.section }}</td>
+          <td>{{ o.credits }}</td>
+          <td>{{ o.days }}</td>
+          <td>{{ o.start_time }}-{{ o.end_time }}</td>
+          <td>{{ o.instructor_name or '-' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    {# --- weekly view: one row per day, sorted by start time --- #}
+    <table class="table table-bordered table-sm text-center mb-3">
+      <thead class="table-light"><tr><th style="width:90px">Day</th><th class="text-start">Classes</th></tr></thead>
+      <tbody>
+        {% for day in week %}
+        <tr>
+          <th class="table-light">{{ day }}</th>
+          <td class="text-start">
+            {% set ns = namespace(found=false) %}
+            {% for o in s|sort(attribute='start_time') %}
+              {% if day in o.days.split(',') %}
+                {% set ns.found = true %}
+                <span class="badge bg-primary me-1">{{ o.start_time }}-{{ o.end_time }} &middot; {{ o.course_code }}</span>
+              {% endif %}
+            {% endfor %}
+            {% if not ns.found %}<span class="text-muted">&mdash;</span>{% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <form method="post" action="{{ url_for('student.save_schedule') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="term" value="{{ selected_term }}">
+      {% for o in s %}
+      <input type="hidden" name="offering_ids" value="{{ o.offering_id }}">
+      {% endfor %}
+      <button class="btn btn-primary btn-sm">Save this schedule</button>
+    </form>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-warning">
+  No conflict-free combination exists for the selected sections.
+  Try choosing different sections or fewer courses.
+</div>
+{% endfor %}
+
+<a class="btn btn-secondary" href="{{ url_for('student.search_courses', term=selected_term) }}">Back</a>
+{% endblock %}

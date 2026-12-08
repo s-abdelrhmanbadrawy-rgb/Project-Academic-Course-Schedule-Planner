@@ -1,16 +1,132 @@
-{% extends 'base.html' %}{% block content %}
+{% extends 'base.html' %}
+{% block content %}
 {% include 'student/_gpa.html' %}
-<div class="card mb-3"><div class="card-body"><form method="get" class="row g-2">
-<div class="col-md-3"><input class="form-control" name="q" placeholder="Code or name" value="{{ search_query }}"></div>
-<div class="col-md-2"><select class="form-select" name="dept"><option value="">All departments</option>{% for d in departments %}<option {{ 'selected' if d==selected_dept }}>{{ d }}</option>{% endfor %}</select></div>
-<div class="col-md-2"><select class="form-select" name="day"><option value="">Any day</option>{% for d in DAYS %}<option {{ 'selected' if d==selected_day }}>{{ d }}</option>{% endfor %}</select></div>
-<div class="col-md-2"><select class="form-select" name="term">{% for t in TERMS %}<option {{ 'selected' if t==selected_term }}>{{ t }}</option>{% endfor %}</select></div>
-<div class="col-md-2"><button class="btn btn-primary w-100">Search</button></div></form></div></div>
-<form method="post" class="card"><div class="card-body table-responsive"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="term" value="{{ selected_term }}">
-<table class="table align-middle"><thead><tr><th></th><th>Course</th><th>Sec</th><th>Cr</th><th>Days</th><th>Time</th><th>Instructor</th><th>Seats</th></tr></thead><tbody>
-{% for o in offerings %}<tr><td><input class="form-check-input" type="checkbox" name="offering_ids" value="{{ o.offering_id }}"></td>
-<td>{{ o.course_code }} - {{ o.course_name }}</td><td>{{ o.section }}</td><td>{{ o.credits }}</td><td>{{ o.days }}</td><td>{{ o.start_time }}-{{ o.end_time }}</td>
-<td>{{ o.instructor_name or '-' }}</td><td>{{ o.capacity - o.enrolled }} left</td></tr>
-{% else %}<tr><td colspan="8" class="text-muted">No sections match your search.</td></tr>{% endfor %}</tbody></table>
-<button class="btn btn-primary" formaction="{{ url_for('student.register_courses') }}">Register selected</button>
-<button class="btn btn-outline-primary" formaction="{{ url_for('student.generate_timetable') }}">Generate timetables</button></div></form>{% endblock %}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Course Registration <small class="text-muted">({{ selected_term|capitalize }})</small></h4>
+  <span class="badge bg-secondary">{{ offerings|length }} section(s) found</span>
+</div>
+
+{# ---------- Search & filter ---------- #}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Search &amp; filter</div>
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Code or name</label>
+        <input class="form-control" name="q" placeholder="e.g. CSAI or Data" value="{{ search_query }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Department</label>
+        <select class="form-select" name="dept">
+          <option value="">All departments</option>
+          {% for d in departments %}
+          <option {{ 'selected' if d == selected_dept }}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Day</label>
+        <select class="form-select" name="day">
+          <option value="">Any day</option>
+          {% for d in DAYS %}
+          <option {{ 'selected' if d == selected_day }}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Term</label>
+        <select class="form-select" name="term">
+          {% for t in TERMS %}
+          <option {{ 'selected' if t == selected_term }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end gap-2">
+        <button class="btn btn-primary flex-fill">Search</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('student.search_courses', term=selected_term) }}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Sections table ---------- #}
+<form method="post" class="card" id="register-form">
+  <div class="card-body table-responsive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"></th>
+          <th>Course</th><th>Dept</th><th>Sec</th><th>Cr</th>
+          <th>Days</th><th>Time</th><th>Instructor</th><th>Seats</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in offerings %}
+        {% set left = o.capacity - o.enrolled %}
+        <tr class="{{ 'table-secondary text-muted' if left <= 0 }}">
+          <td>
+            <input class="form-check-input section-check" type="checkbox" name="offering_ids"
+                   value="{{ o.offering_id }}" data-credits="{{ o.credits }}"
+                   {{ 'disabled' if left <= 0 }}>
+          </td>
+          <td><b>{{ o.course_code }}</b> - {{ o.course_name }}</td>
+          <td>{{ o.department }}</td>
+          <td>{{ o.section }}</td>
+          <td>{{ o.credits }}</td>
+          <td>{{ o.days }}</td>
+          <td>{{ o.start_time }}-{{ o.end_time }}</td>
+          <td>{{ o.instructor_name or '-' }}</td>
+          <td>
+            {% if left <= 0 %}
+              <span class="badge bg-danger">Full</span>
+            {% elif left <= 3 %}
+              <span class="badge bg-warning text-dark">{{ left }} left</span>
+            {% else %}
+              <span class="badge bg-success">{{ left }} left</span>
+            {% endif %}
+            <span class="text-muted small">/ {{ o.capacity }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-center text-muted py-4">
+            No sections match your search. Try removing a filter or switching the term.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+      <div class="text-muted">
+        Selected: <b id="sel-count">0</b> section(s) &middot;
+        <b id="sel-credits">0</b> / {{ gpa_stats.max_credits }} credits
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" formaction="{{ url_for('student.register_courses') }}">Register selected</button>
+        <button class="btn btn-outline-primary" formaction="{{ url_for('student.generate_timetable') }}">Generate timetables</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('student.view_schedule', term=selected_term) }}">My schedule</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+  // Live counter of selected sections / credits (display only, server still validates)
+  (function () {
+    var checks = document.querySelectorAll('.section-check');
+    function update() {
+      var n = 0, cr = 0;
+      checks.forEach(function (c) { if (c.checked) { n++; cr += parseInt(c.dataset.credits, 10) || 0; } });
+      document.getElementById('sel-count').textContent = n;
+      document.getElementById('sel-credits').textContent = cr;
+    }
+    checks.forEach(function (c) { c.addEventListener('change', update); });
+    update();
+  })();
+</script>
+{% endblock %}

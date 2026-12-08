@@ -1,4 +1,97 @@
-<div class="alert alert-info d-flex flex-wrap gap-4 mb-3">
-<span><b>{{ selected_term|capitalize }} GPA:</b> {{ gpa_stats.term_gpa if gpa_stats.term_gpa is not none else 'N/A' }}</span>
-<span><b>Cumulative GPA:</b> {{ gpa_stats.cumulative_gpa if gpa_stats.cumulative_gpa is not none else 'N/A' }}</span>
-<span><b>Credit limit:</b> {{ gpa_stats.max_credits }}</span></div>
+{# =====================================================================
+   GPA summary panel (included by courses / schedule / grades pages)
+   Expects: selected_term, gpa_stats {term_gpa, term_credits,
+            cumulative_gpa, total_credits, max_credits}
+   ===================================================================== #}
+
+{# ---- work out the academic standing from the cumulative GPA ---- #}
+{% set cgpa = gpa_stats.cumulative_gpa %}
+{% if cgpa is none %}
+  {% set standing, standing_class = 'No graded courses yet', 'secondary' %}
+{% elif cgpa >= 3.5 %}
+  {% set standing, standing_class = 'Excellent', 'success' %}
+{% elif cgpa >= 3.0 %}
+  {% set standing, standing_class = 'Very good', 'primary' %}
+{% elif cgpa >= 2.0 %}
+  {% set standing, standing_class = 'Good', 'info' %}
+{% else %}
+  {% set standing, standing_class = 'Academic warning', 'danger' %}
+{% endif %}
+
+{# GPA bars are drawn on a 0-4 scale #}
+{% set term_pct = ((gpa_stats.term_gpa / 4) * 100)|round|int if gpa_stats.term_gpa is not none else 0 %}
+{% set cum_pct = ((cgpa / 4) * 100)|round|int if cgpa is not none else 0 %}
+
+<div class="card mb-3 gpa-panel">
+  <div class="card-header d-flex justify-content-between align-items-center">
+    <span class="fw-semibold">Academic summary</span>
+    <span class="badge bg-{{ standing_class }}">{{ standing }}</span>
+  </div>
+
+  <div class="card-body">
+    <div class="row g-3">
+
+      {# ---- term GPA ---- #}
+      <div class="col-md-4">
+        <div class="border rounded p-3 h-100">
+          <div class="text-muted small mb-1">This term</div>
+          <div class="fs-5">
+            <b>{{ selected_term|capitalize }} GPA:</b> {{ gpa_stats.term_gpa if gpa_stats.term_gpa is not none else 'N/A' }}
+          </div>
+          <div class="progress my-2" style="height:6px">
+            <div class="progress-bar bg-primary" style="width: {{ term_pct }}%"></div>
+          </div>
+          <div class="text-muted small">Graded credits this term: {{ gpa_stats.term_credits }}</div>
+        </div>
+      </div>
+
+      {# ---- cumulative GPA ---- #}
+      <div class="col-md-4">
+        <div class="border rounded p-3 h-100">
+          <div class="text-muted small mb-1">All terms</div>
+          <div class="fs-5">
+            <b>Cumulative GPA:</b> {{ cgpa if cgpa is not none else 'N/A' }}
+          </div>
+          <div class="progress my-2" style="height:6px">
+            <div class="progress-bar bg-{{ standing_class }}" style="width: {{ cum_pct }}%"></div>
+          </div>
+          <div class="text-muted small">Earned credits: {{ gpa_stats.total_credits }}</div>
+        </div>
+      </div>
+
+      {# ---- credit limit ---- #}
+      <div class="col-md-4">
+        <div class="border rounded p-3 h-100">
+          <div class="text-muted small mb-1">Registration</div>
+          <div class="fs-5"><b>Credit limit:</b> {{ gpa_stats.max_credits }}</div>
+          <div class="text-muted small mt-2">
+            {% if gpa_stats.max_credits < 15 %}
+              Reduced limit because of a low cumulative GPA.
+            {% else %}
+              Standard limit for your current GPA.
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="card-footer text-muted small">
+    GPA scale: 0.0 &ndash; 4.0 &middot; only graded courses are counted &middot;
+    courses marked N/A are still in progress.
+  </div>
+</div>
+
+{# ---- warnings ---- #}
+{% if cgpa is not none and gpa_stats.max_credits < 15 %}
+<div class="alert alert-warning py-2">
+  Your cumulative GPA is low, so your credit limit is reduced to {{ gpa_stats.max_credits }} credits.
+  Improving your GPA will restore the standard limit.
+</div>
+{% endif %}
+{% if cgpa is not none and cgpa < 2.0 %}
+<div class="alert alert-danger py-2">
+  You are on academic warning. Please contact your academic advisor before registering.
+</div>
+{% endif %}
