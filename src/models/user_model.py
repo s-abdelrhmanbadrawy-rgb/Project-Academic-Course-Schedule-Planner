@@ -78,7 +78,7 @@ class UserModel:
 
             password_hash = generate_password_hash(password)
 
-            # تم التعديل إلى 'pending' لتعليق الحساب لحين موافقة الأدمن
+           
             conn.execute(
                 """INSERT INTO users (full_name, email, university_id, password_hash, role, status, department, security_question, security_answer)
                    VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)""",
