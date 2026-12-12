@@ -1,10 +1,4 @@
--- Enable foreign key support
 PRAGMA foreign_keys = ON;
-
--- ====================================================================
--- SECTION: AUTHENTICATION MODULE TABLES (Users)
--- Developer: Auth Module Team
--- ====================================================================
 
 CREATE TABLE IF NOT EXISTS users (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -13,18 +7,12 @@ CREATE TABLE IF NOT EXISTS users (
     university_id TEXT UNIQUE,
     password_hash TEXT NOT NULL,
     role TEXT NOT NULL CHECK (role IN ('student', 'admin', 'instructor')),
-    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending')),
+    status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'pending', 'rejected')),
     department TEXT,
     security_question TEXT,
     security_answer TEXT
 );
 
--- ====================================================================
--- SECTION: ADMIN MODULE TABLES (Courses, Offerings, Prerequisites)
--- Developer: Admin Module Team
--- ====================================================================
-
--- 1. Courses Table
 CREATE TABLE IF NOT EXISTS courses (
     code TEXT PRIMARY KEY,
     name TEXT NOT NULL,
@@ -32,15 +20,14 @@ CREATE TABLE IF NOT EXISTS courses (
     department TEXT NOT NULL
 );
 
--- 2. Course Offerings Table
 CREATE TABLE IF NOT EXISTS offerings (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     course_code TEXT NOT NULL,
     section TEXT NOT NULL,
     term TEXT NOT NULL,
-    days TEXT NOT NULL,        -- Format: Sun,Tue (Comma-separated 3-letter days)
-    start_time TEXT NOT NULL,  -- Format: HH:MM (24-hour)
-    end_time TEXT NOT NULL,    -- Format: HH:MM (24-hour)
+    days TEXT NOT NULL,
+    start_time TEXT NOT NULL,
+    end_time TEXT NOT NULL,
     capacity INTEGER NOT NULL CHECK (capacity >= 0),
     instructor_id INTEGER,
     FOREIGN KEY (course_code) REFERENCES courses(code) ON DELETE RESTRICT,
@@ -48,7 +35,6 @@ CREATE TABLE IF NOT EXISTS offerings (
     UNIQUE(course_code, section, term) -- Prevents duplicate course offerings
 );
 
--- 3. Prerequisites Table
 CREATE TABLE IF NOT EXISTS prerequisites (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     course_code TEXT NOT NULL,

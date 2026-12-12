@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash
+from flask import Blueprint, render_template, request, redirect, url_for, flash, session
 from models.admin_models import CourseModel, OfferingModel, PrerequisiteModel, StudentManagementModel
 from auth import admin_required
 
@@ -176,13 +176,15 @@ def manage_students():
 @admin_required
 def update_student_status(user_id):
     new_status = request.form.get('status')
-    success, message = StudentManagementModel.update_student_status(user_id, new_status)
+    admin_id = session.get('user_id')
+    success, message = StudentManagementModel.update_student_status(admin_id, user_id, new_status)
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_students'))
 
 @admin_bp.route('/students/delete/<int:user_id>', methods=['POST'])
 @admin_required
 def delete_student(user_id):
-    success, message = StudentManagementModel.delete_student(user_id)
+    admin_id = session.get('user_id')
+    success, message = StudentManagementModel.delete_user(admin_id, user_id)
     flash(message, 'success' if success else 'danger')
     return redirect(url_for('admin.manage_students'))

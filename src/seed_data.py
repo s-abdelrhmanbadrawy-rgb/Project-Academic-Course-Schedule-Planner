@@ -2,7 +2,6 @@ import os
 import sys
 import sqlite3
 
-# إضافة مجلد src لمسارات النظام
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from db import get_db_connection
@@ -16,7 +15,6 @@ def seed_database():
     cursor.execute("DELETE FROM offerings")
     cursor.execute("DELETE FROM courses")
 
-    # 1. Insert Courses (Code, Name, Credits, Department)
     courses = [
         # Year 1 - Fall
         ('CSAI 100', 'Introduction to Computational Sciences and AI', 1, 'CSAI'),
@@ -90,50 +88,49 @@ def seed_database():
         courses
     )
 
-    # 2. Insert Prerequisites (استخدام prereq_code بدلاً من prerequisite_code)
     prereqs = [
-        # Year 1 -> Year 1 Spring
-        ('CSAI 151', 'CSAI 101'), # Programming 1 -> OOP
-        ('SW 151', 'CSAI 102'),   # Logic -> Arch
-        ('ENGL 157', 'ENGL 156'), # English 1 -> English 2
+        # Year 1 to Year 1 Spring
+        ('CSAI 151', 'CSAI 101'),
+        ('SW 151', 'CSAI 102'),
+        ('ENGL 157', 'ENGL 156'),
 
-        # Year 1 -> Year 2 Fall
-        ('CSAI 201', 'CSAI 151'), # OOP -> Data Structures
-        ('CSAI 202', 'CSAI 151'), # OOP -> DB Systems
-        ('CSAI 203', 'CSAI 151'), # OOP -> Intro SE
-        ('PHYS 104', 'PHYS 103'), # Physics 1 -> Physics 2
+        # Year 1 to Year 2 Fall
+        ('CSAI 201', 'CSAI 151'),
+        ('CSAI 202', 'CSAI 151'),
+        ('CSAI 203', 'CSAI 151'),
+        ('PHYS 104', 'PHYS 103'),
 
-        # Year 2 -> Year 2 Spring
-        ('CSAI 204', 'CSAI 201'), # DS -> OS
-        ('CSAI 251', 'CSAI 201'), # DS -> Algo
-        ('CSAI 253', 'CSAI 201'), # DS -> ML
-        ('CSAI 253', 'MATH 105'), # Prob/Stat -> ML
-        ('SW 251', 'CSAI 203'),   # Intro SE -> UX
+        # Year 2 to Year 2 Spring
+        ('CSAI 204', 'CSAI 201'),
+        ('CSAI 251', 'CSAI 201'),
+        ('CSAI 253', 'CSAI 201'),
+        ('CSAI 253', 'MATH 105'),
+        ('SW 251', 'CSAI 203'),
 
-        # Year 2 -> Year 3 Fall
-        ('CSAI 301', 'CSAI 253'), # ML -> AI
-        ('SW 301', 'CSAI 203'),   # Intro SE -> OOAD
-        ('SW 252', 'SW 151'),     # Arch -> Embedded Systems
-        ('SW 302', 'SW 251'),     # UX -> UI Dev
-        ('SWAPD 301', 'CSAI 203'),# Intro SE -> Reqs Dev
+        # Year 2 to Year 3 Fall
+        ('CSAI 301', 'CSAI 253'),
+        ('SW 301', 'CSAI 203'),
+        ('SW 252', 'SW 151'),
+        ('SW 302', 'SW 251'),
+        ('SWAPD 301', 'CSAI 203'),
 
-        # Year 3 -> Year 3 Spring
-        ('CSAI 302', 'CSAI 202'), # DB -> Adv DB
-        ('SWAPD 352', 'SW 301'),  # OOAD -> Web Dev
-        ('CSAI 351', 'CSAI 201'), # DS -> Security
-        ('SWAPD 351', 'SWAPD 301'),# Reqs -> Arch & Design
-        ('MATH 307', 'MATH 104'), # Linear Algebra -> Numerical Methods
+        # Year 3 to Year 3 Spring
+        ('CSAI 302', 'CSAI 202'),
+        ('SWAPD 352', 'SW 301'),
+        ('CSAI 351', 'CSAI 201'),
+        ('SWAPD 351', 'SWAPD 301'),
+        ('MATH 307', 'MATH 104'),
 
-        # Year 3 -> Year 4 Fall
-        ('SW 401', 'CSAI 201'),   # DS -> Parallel
-        ('SWAPD 402', 'SWAPD 352'),# Web Dev -> Mobile Dev
-        ('SW 402', 'SWAPD 351'),  # Arch -> Project Mgmt
-        ('SWAPD 401', 'SWAPD 301'),# Reqs -> Testing
+        # Year 3 to Year 4 Fall
+        ('SW 401', 'CSAI 201'),
+        ('SWAPD 402', 'SWAPD 352'),
+        ('SW 402', 'SWAPD 351'),
+        ('SWAPD 401', 'SWAPD 301'),
 
-        # Year 4 -> Year 4 Spring
-        ('SWAPD 452', 'SWAPD 402'),# Mobile Dev -> Enterprise
-        ('SWAPD 453', 'SWAPD 351'),# Arch -> IoT
-        ('CSAI 499', 'CSAI 498')   # Senior 1 -> Senior 2
+        # Year 4 to Year 4 Spring
+        ('SWAPD 452', 'SWAPD 402'),
+        ('SWAPD 453', 'SWAPD 351'),
+        ('CSAI 499', 'CSAI 498')
     ]
 
     try:
@@ -142,7 +139,6 @@ def seed_database():
             prereqs
         )
     except sqlite3.OperationalError:
-        # تحوط في حالة كانت التسمية prerequisite_code
         cursor.executemany(
             "INSERT INTO prerequisites (course_code, prerequisite_code) VALUES (?, ?)",
             prereqs

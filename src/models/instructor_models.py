@@ -4,7 +4,6 @@ from db import get_db_connection
 class InstructorModel:
     @staticmethod
     def get_assigned_courses(instructor_id):
-        """جلب المواد والسكاشن المخصصة لهذا الدكتور فقط"""
         conn = get_db_connection()
         try:
             courses = conn.execute("""
@@ -22,10 +21,8 @@ class InstructorModel:
 
     @staticmethod
     def get_course_enrolled_students(offering_id, instructor_id):
-        """جلب الطلاب المسجلين في كورس معين يخص هذا الدكتور"""
         conn = get_db_connection()
         try:
-            # التأكد أولاً أن السكشن مخصص لهذا الدكتور
             offering = conn.execute(
                 "SELECT o.*, c.name as course_name FROM offerings o JOIN courses c ON o.course_code = c.code WHERE o.id = ? AND o.instructor_id = ?",
                 (int(offering_id), int(instructor_id))
@@ -46,10 +43,18 @@ class InstructorModel:
             conn.close()
 
     @staticmethod
-    def update_student_grade(schedule_id, grade):
-        """تحديث درجة طالب معين"""
+    def update_student_grade(schedule_id, grade, instructor_id, offering_id):
         conn = get_db_connection()
         try:
+            check = conn.execute("""
+                SELECT s.id FROM student_schedules s
+                JOIN offerings o ON s.offering_id = o.id
+                WHERE s.id = ? AND o.id = ? AND o.instructor_id = ?
+            """, (int(schedule_id), int(offering_id), int(instructor_id))).fetchone()
+            
+            if not check:
+                return False, "Unauthorized or invalid schedule record."
+
             conn.execute(
                 "UPDATE student_schedules SET grade = ? WHERE id = ?",
                 ((grade or "N/A").strip(), int(schedule_id))
@@ -62,10 +67,18 @@ class InstructorModel:
             conn.close()
 
     @staticmethod
-    def remove_student_from_course(schedule_id):
-        """حذف/إسقاط طالب من الكورس بواسطة الدكتور"""
+    def remove_student_from_course(schedule_id, instructor_id, offering_id):
         conn = get_db_connection()
         try:
+            check = conn.execute("""
+                SELECT s.id FROM student_schedules s
+                JOIN offerings o ON s.offering_id = o.id
+                WHERE s.id = ? AND o.id = ? AND o.instructor_id = ?
+            """, (int(schedule_id), int(offering_id), int(instructor_id))).fetchone()
+            
+            if not check:
+                return False, "Unauthorized or invalid schedule record."
+
             conn.execute("DELETE FROM student_schedules WHERE id = ?", (int(schedule_id),))
             conn.commit()
             return True, "Student dropped from course successfully!"

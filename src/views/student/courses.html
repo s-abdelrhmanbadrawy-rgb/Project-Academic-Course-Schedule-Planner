@@ -1,214 +1,132 @@
-{% extends "base.html" %}
-
+{% extends 'base.html' %}
 {% block content %}
-<style>
-    @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+{% include 'student/_gpa.html' %}
 
-    body {
-        font-family: 'Plus Jakarta Sans', sans-serif;
-        background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
-        color: #1e293b;
-    }
-
-    .card {
-        background: rgba(255, 255, 255, 0.95);
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        border-radius: 16px;
-        box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05);
-        backdrop-filter: blur(8px);
-    }
-
-    .btn-primary {
-        background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
-        border: none;
-        box-shadow: 0 4px 12px rgba(79, 70, 229, 0.25);
-        border-radius: 10px;
-    }
-
-    .btn-primary:hover {
-        background: linear-gradient(135deg, #4338ca 0%, #2563eb 100%);
-        transform: translateY(-2px);
-    }
-
-    .btn-success {
-        background: linear-gradient(135deg, #10b981 0%, #059669 100%);
-        border: none;
-        box-shadow: 0 4px 12px rgba(16, 185, 129, 0.25);
-        border-radius: 10px;
-    }
-
-    .btn-success:hover {
-        transform: translateY(-2px);
-    }
-
-    .table thead th {
-        background: #0f172a !important;
-        color: #f8fafc !important;
-        font-weight: 700;
-        text-transform: uppercase;
-        font-size: 0.78rem;
-        letter-spacing: 0.8px;
-        padding: 1rem;
-        border: none;
-    }
-
-    .table tbody tr:hover {
-        background-color: rgba(79, 70, 229, 0.04) !important;
-    }
-
-    .form-control, .form-select {
-        border-radius: 10px;
-        border: 1.5px solid #cbd5e1;
-        padding: 0.6rem 1rem;
-    }
-
-    .form-control:focus, .form-select:focus {
-        border-color: #4f46e5;
-        box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.15);
-    }
-</style>
-
-<div class="container py-4">
-    <!-- Header Area -->
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <div>
-            <h2 class="fw-bold text-dark mb-1" style="letter-spacing: -0.5px;">Course Catalog & Registration</h2>
-            <p class="text-muted mb-0">Browse and build your schedule for <span class="badge bg-primary px-3 py-2 fs-6">{{ selected_term }}</span></p>
-        </div>
-        {% if gpa_stats %}
-        <div class="d-flex gap-2">
-            <div class="card p-2 px-3 text-center border-0 shadow-sm" style="background: rgba(79, 70, 229, 0.08);">
-                <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Cumulative GPA</span>
-                <span class="fw-bold fs-5 text-primary">{{ gpa_stats.cgpa }}</span>
-            </div>
-            <div class="card p-2 px-3 text-center border-0 shadow-sm" style="background: rgba(16, 185, 129, 0.08);">
-                <span class="text-uppercase text-muted fw-bold" style="font-size: 0.7rem;">Max Credits</span>
-                <span class="fw-bold fs-5 text-success">{{ gpa_stats.max_allowed_credits }} hrs</span>
-            </div>
-        </div>
-        {% endif %}
-    </div>
-
-    <!-- Smart Filter Form -->
-    <div class="card mb-4 border-0">
-        <div class="card-body p-4">
-            <form method="GET" action="{{ url_for('student.search_courses') }}" class="row g-3 align-items-end">
-                <div class="col-md-3">
-                    <label for="q" class="form-label fw-bold small text-secondary">Search Course</label>
-                    <input type="text" class="form-control" id="q" name="q" value="{{ search_query }}" placeholder="Code or Title (e.g. CS101)">
-                </div>
-
-                <div class="col-md-2">
-                    <label for="term" class="form-label fw-bold small text-secondary">Semester / Term</label>
-                    <select class="form-select fw-semibold" id="term" name="term">
-                        <option value="FALL" {% if selected_term == 'FALL' %}selected{% endif %}>Fall</option>
-                        <option value="SPRING" {% if selected_term == 'SPRING' %}selected{% endif %}>Spring</option>
-                        <option value="SUMMER" {% if selected_term == 'SUMMER' %}selected{% endif %}>Summer</option>
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="dept" class="form-label fw-bold small text-secondary">Department</label>
-                    <select class="form-select fw-semibold" id="dept" name="dept">
-                        <option value="">All Departments</option>
-                        {% for dept in departments %}
-                            <option value="{{ dept }}" {% if selected_dept == dept %}selected{% endif %}>{{ dept }}</option>
-                        {% endfor %}
-                    </select>
-                </div>
-
-                <div class="col-md-2">
-                    <label for="day" class="form-label fw-bold small text-secondary">Day</label>
-                    <select class="form-select fw-semibold" id="day" name="day">
-                        <option value="">All Days</option>
-                        <option value="Sat" {% if selected_day == 'Sat' %}selected{% endif %}>Saturday</option>
-                        <option value="Sun" {% if selected_day == 'Sun' %}selected{% endif %}>Sunday</option>
-                        <option value="Mon" {% if selected_day == 'Mon' %}selected{% endif %}>Monday</option>
-                        <option value="Tue" {% if selected_day == 'Tue' %}selected{% endif %}>Tuesday</option>
-                        <option value="Wed" {% if selected_day == 'Wed' %}selected{% endif %}>Wednesday</option>
-                        <option value="Thu" {% if selected_day == 'Thu' %}selected{% endif %}>Thursday</option>
-                        <option value="Fri" {% if selected_day == 'Fri' %}selected{% endif %}>Friday</option>
-                    </select>
-                </div>
-
-                <div class="col-md-3 d-flex gap-2">
-                    <button type="submit" class="btn btn-primary w-100 fw-bold">Filter</button>
-                    <a href="{{ url_for('student.search_courses') }}" class="btn btn-outline-secondary w-50 fw-bold">Reset</a>
-                </div>
-            </form>
-        </div>
-    </div>
-
-    <!-- Courses Form -->
-    <form method="POST" action="{{ url_for('student.register_courses') }}" id="coursesForm">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-        <input type="hidden" name="term" value="{{ selected_term }}"/>
-
-        <div class="card border-0 shadow-lg">
-            <div class="card-body p-0">
-                {% if offerings %}
-                <div class="d-flex justify-content-between align-items-center p-3 px-4 border-bottom bg-white">
-                    <span class="fw-bold text-secondary">Available Offerings: <strong class="text-dark">{{ offerings|length }}</strong></span>
-                    <div class="d-flex gap-2">
-                        <button type="submit" class="btn btn-success fw-bold shadow-sm px-3">
-                            Direct Register
-                        </button>
-                        <button type="submit" onclick="document.getElementById('coursesForm').action='{{ url_for('student.generate_timetable') }}';" class="btn btn-outline-primary fw-bold px-3">
-                            Generate Options
-                        </button>
-                    </div>
-                </div>
-
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0">
-                        <thead>
-                            <tr>
-                                <th class="text-center" style="width: 60px;">Select</th>
-                                <th>Code</th>
-                                <th>Course Title</th>
-                                <th>Instructor</th>
-                                <th>Dept</th>
-                                <th>Credits</th>
-                                <th>Section</th>
-                                <th>Days</th>
-                                <th>Time</th>
-                                <th>Capacity</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% for o in offerings %}
-                            <tr>
-                                <td class="text-center">
-                                    <input class="form-check-input" type="checkbox" name="offering_ids" value="{{ o.offering_id }}" style="transform: scale(1.2); cursor: pointer;">
-                                </td>
-                                <td><span class="fw-bold text-primary">{{ o.course_code }}</span></td>
-                                <td class="fw-semibold text-dark">{{ o.course_name }}</td>
-                                <td>
-                                    {% if o.instructor_name %}
-                                        <span class="badge bg-light text-dark border">Dr. {{ o.instructor_name }}</span>
-                                    {% else %}
-                                        <span class="badge bg-secondary">TBA</span>
-                                    {% endif %}
-                                </td>
-                                <td><span class="badge bg-info text-dark opacity-75">{{ o.department or 'N/A' }}</span></td>
-                                <td><span class="fw-bold">{{ o.credits }}</span></td>
-                                <td><span class="badge bg-dark">Sec 0{{ o.section }}</span></td>
-                                <td class="fw-medium">{{ o.days }}</td>
-                                <td><small class="fw-bold text-muted">{{ o.start_time }} - {{ o.end_time }}</small></td>
-                                <td><span class="badge bg-light text-secondary border">{{ o.capacity }}</span></td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                    </table>
-                </div>
-                {% else %}
-                <div class="p-5 text-center">
-                    <h5 class="text-muted fw-bold">No course offerings found matching your criteria for <strong>{{ selected_term }}</strong>.</h5>
-                    <p class="text-secondary small">Try changing the semester or filter options above.</p>
-                </div>
-                {% endif %}
-            </div>
-        </div>
-    </form>
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Course Registration <small class="text-muted">({{ selected_term|capitalize }})</small></h4>
+  <span class="badge bg-secondary">{{ offerings|length }} section(s) found</span>
 </div>
+
+{# ---------- Search & filter ---------- #}
+<div class="card mb-3">
+  <div class="card-header fw-semibold">Search &amp; filter</div>
+  <div class="card-body">
+    <form method="get" class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Code or name</label>
+        <input class="form-control" name="q" placeholder="e.g. CSAI or Data" value="{{ search_query }}">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small text-muted mb-1">Department</label>
+        <select class="form-select" name="dept">
+          <option value="">All departments</option>
+          {% for d in departments %}
+          <option {{ 'selected' if d == selected_dept }}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Day</label>
+        <select class="form-select" name="day">
+          <option value="">Any day</option>
+          {% for d in DAYS %}
+          <option {{ 'selected' if d == selected_day }}>{{ d }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small text-muted mb-1">Term</label>
+        <select class="form-select" name="term">
+          {% for t in TERMS %}
+          <option {{ 'selected' if t == selected_term }}>{{ t }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-md-2 d-flex align-items-end gap-2">
+        <button class="btn btn-primary flex-fill">Search</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('student.search_courses', term=selected_term) }}">Reset</a>
+      </div>
+    </form>
+  </div>
+</div>
+
+{# ---------- Sections table ---------- #}
+<form method="post" class="card" id="register-form">
+  <div class="card-body table-responsive">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="term" value="{{ selected_term }}">
+
+    <table class="table table-hover align-middle">
+      <thead class="table-light">
+        <tr>
+          <th style="width:40px"></th>
+          <th>Course</th><th>Dept</th><th>Sec</th><th>Cr</th>
+          <th>Days</th><th>Time</th><th>Instructor</th><th>Seats</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for o in offerings %}
+        {% set left = o.capacity - o.enrolled %}
+        <tr class="{{ 'table-secondary text-muted' if left <= 0 }}">
+          <td>
+            <input class="form-check-input section-check" type="checkbox" name="offering_ids"
+                   value="{{ o.offering_id }}" data-credits="{{ o.credits }}"
+                   {{ 'disabled' if left <= 0 }}>
+          </td>
+          <td><b>{{ o.course_code }}</b> - {{ o.course_name }}</td>
+          <td>{{ o.department }}</td>
+          <td>{{ o.section }}</td>
+          <td>{{ o.credits }}</td>
+          <td>{{ o.days }}</td>
+          <td>{{ o.start_time }}-{{ o.end_time }}</td>
+          <td>{{ o.instructor_name or '-' }}</td>
+          <td>
+            {% if left <= 0 %}
+              <span class="badge bg-danger">Full</span>
+            {% elif left <= 3 %}
+              <span class="badge bg-warning text-dark">{{ left }} left</span>
+            {% else %}
+              <span class="badge bg-success">{{ left }} left</span>
+            {% endif %}
+            <span class="text-muted small">/ {{ o.capacity }}</span>
+          </td>
+        </tr>
+        {% else %}
+        <tr>
+          <td colspan="9" class="text-center text-muted py-4">
+            No sections match your search. Try removing a filter or switching the term.
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2">
+      <div class="text-muted">
+        Selected: <b id="sel-count">0</b> section(s) &middot;
+        <b id="sel-credits">0</b> / {{ gpa_stats.max_credits }} credits
+      </div>
+      <div class="d-flex gap-2">
+        <button class="btn btn-primary" formaction="{{ url_for('student.register_courses') }}">Register selected</button>
+        <button class="btn btn-outline-primary" formaction="{{ url_for('student.generate_timetable') }}">Generate timetables</button>
+        <a class="btn btn-outline-secondary" href="{{ url_for('student.view_schedule', term=selected_term) }}">My schedule</a>
+      </div>
+    </div>
+  </div>
+</form>
+
+<script>
+  // Live counter of selected sections / credits (display only, server still validates)
+  (function () {
+    var checks = document.querySelectorAll('.section-check');
+    function update() {
+      var n = 0, cr = 0;
+      checks.forEach(function (c) { if (c.checked) { n++; cr += parseInt(c.dataset.credits, 10) || 0; } });
+      document.getElementById('sel-count').textContent = n;
+      document.getElementById('sel-credits').textContent = cr;
+    }
+    checks.forEach(function (c) { c.addEventListener('change', update); });
+    update();
+  })();
+</script>
 {% endblock %}
