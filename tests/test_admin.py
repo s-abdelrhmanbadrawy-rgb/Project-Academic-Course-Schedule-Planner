@@ -169,7 +169,6 @@ def test_fr18_add_offering_invalid_instructor(client):
     assert success is False
     assert "not active" in msg.lower()
 
-
 def test_fr18_update_offering_success(client):
     success, msg = OfferingModel.update_offering(1, "S2", "SPRING", "Mon,Wed", "09:00", "10:30", "40")
     assert success is True

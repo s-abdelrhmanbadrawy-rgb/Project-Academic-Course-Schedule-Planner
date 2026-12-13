@@ -149,3 +149,57 @@ def test_fr03_double_logout_safety(client):
     # Second Logout should not raise error
     res2 = client.get('/auth/logout', follow_redirects=True)
     assert res2.status_code == 200
+
+def test_fr01_blank_fields_rejected(client):
+    response = client.post('/auth/register', data={
+        'full_name': '', 'email': '',
+        'password': '', 'confirm_password': ''
+    }, follow_redirects=True)
+
+    assert b"All fields are required" in response.data
+
+def test_fr01_whitespace_only_name_rejected(client):
+    response = client.post('/auth/register', data={
+        'full_name': '   ', 'email': 'badpass@student.edu',
+        'university_id': 'STU004', 'security_question': 'What city were you born in?',
+        'security_answer': 'Cairo', 'password': 'password123', 'confirm_password': 'password123'
+    }, follow_redirects=True)
+
+    assert b"All fields are required" in response.data
+
+def test_fr01_malformed_email_rejected(client):
+    response = client.post('/auth/register', data={
+        'full_name': 'Test User', 'email': 'xxxx',
+        'university_id': 'STU010', 'security_question': 'What city were you born in?',
+        'security_answer': 'Cairo', 'password': 'yyyyy', 'confirm_password': 'yyyyy'
+    }, follow_redirects=True)
+
+    assert b"Invalid email address format" in response.data
+
+
+def test_fr02_unknown_email_gives_generic_error(client):
+    res = client.post('/auth/login', data={
+        'email':'nobody@student.edu', 'password': 'wrongpassword'
+    }, follow_redirects=True)
+
+    assert b"Invalid credentials" in res.data   
+
+def test_fr03_protected_page_after_logout(client):
+
+    client.post('/auth/register', data={
+        'full_name': 'Alice Smith', 'email': 'alice@student.edu',
+        'university_id': 'STU005', 'security_question': 'What city were you born in?',
+        'security_answer': 'Cairo', 'password': 'secretpassword', 'confirm_password': 'secretpassword'
+    })
+    conn = get_db_connection()
+    conn.execute("UPDATE users SET status = 'active' WHERE email = 'alice@student.edu'")
+    conn.commit()
+    conn.close()
+    client.post('/auth/login', data={
+        'email': 'alice@student.edu',
+        'password': 'secretpassword'
+        })
+    client.get('/auth/logout') 
+    res = client.get('/student/schedule', follow_redirects=True)
+
+    assert b"<title>Login</title>" in res.data
