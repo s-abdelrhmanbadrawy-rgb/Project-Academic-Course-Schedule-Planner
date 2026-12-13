@@ -9,30 +9,7 @@
         <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-primary fw-bold">View Schedule</a>
     </div>
 
-    <!-- GPA Cards -->
-    <div class="row g-3 mb-4">
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 bg-primary text-white text-center p-3">
-                <h5>Cumulative GPA (CGPA)</h5>
-                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.cgpa }}</h1>
-                <small>Total Graded Credits: {{ gpa_stats.total_graded_credits }}</small>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 bg-info text-white text-center p-3">
-                <h5>Semester GPA (SGPA)</h5>
-                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.sgpa }}</h1>
-                <small>Current Term Evaluation</small>
-            </div>
-        </div>
-        <div class="col-md-4">
-            <div class="card shadow-sm border-0 {% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}bg-danger{% else %}bg-success{% endif %} text-white text-center p-3">
-                <h5>Max Registration Limit</h5>
-                <h1 class="display-4 fw-bold my-1">{{ gpa_stats.max_allowed_credits }} <span class="fs-5">Hrs</span></h1>
-                <small>{% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}Warning: Low GPA (<2.0){% else %}Normal Limit{% endif %}</small>
-            </div>
-        </div>
-    </div>
+{% include 'student/_gpa.html' %}
 
     {% if schedule_items %}
     <div class="card shadow-sm">
