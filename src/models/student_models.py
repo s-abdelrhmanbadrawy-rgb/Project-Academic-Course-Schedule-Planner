@@ -11,7 +11,6 @@ _FROM = """FROM offerings o JOIN courses c ON c.code=o.course_code
            LEFT JOIN users u ON u.id=o.instructor_id"""
 
 class StudentCourseModel:
-    # ---------- FR-07 : search and filter ----------
     @staticmethod
     def get_all_departments():
         conn = get_db_connection()
@@ -51,7 +50,6 @@ class StudentCourseModel:
         finally:
             conn.close()
 
-    # ---------- FR-08 : conflict check and registration ----------
     @staticmethod
     def check_time_conflicts(offerings):
         pair = find_conflict(offerings)
@@ -68,7 +66,6 @@ class StudentCourseModel:
 
     @staticmethod
     def save_student_schedule(user_id, offering_ids, term):
-        """Validates and stores the selected sections (all-or-nothing)."""
         term = (term or "FALL").upper()
         offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
         if not offerings or len(offerings) != len(set(str(i) for i in offering_ids)):
@@ -122,7 +119,6 @@ class StudentCourseModel:
             conn.close()
         return True, f"Schedule saved: {len(offerings)} course(s) registered."
 
-    # ---------- FR-13 / FR-14 / FR-15 : schedule, grades, GPA ----------
     @staticmethod
     def get_student_saved_schedule(user_id, term):
         conn = get_db_connection()
@@ -164,9 +160,17 @@ class StudentCourseModel:
         term_gpa, term_credits = StudentCourseModel._gpa([r for r in rows if r["term"] == term.upper()])
         cgpa, total_credits = StudentCourseModel._gpa(rows)
         low = cgpa is not None and cgpa < config.LOW_GPA_LIMIT
-        return {"term_gpa": term_gpa, "term_credits": term_credits, "cumulative_gpa": cgpa,
-                "total_credits": total_credits,
-                "max_credits": config.LOW_GPA_MAX_CREDITS if low else config.MAX_CREDITS}
+        return {
+            "term_gpa": term_gpa,
+            "sgpa": term_gpa if term_gpa is not None else "N/A",
+            "term_credits": term_credits,
+            "cumulative_gpa": cgpa,
+            "cgpa": cgpa if cgpa is not None else 0.0,
+            "total_credits": total_credits,
+            "total_graded_credits": total_credits,
+            "max_credits": config.LOW_GPA_MAX_CREDITS if low else config.MAX_CREDITS,
+            "max_allowed_credits": config.LOW_GPA_MAX_CREDITS if low else config.MAX_CREDITS,
+        }
 
     @staticmethod
     def drop_student_course(user_id, offering_id):

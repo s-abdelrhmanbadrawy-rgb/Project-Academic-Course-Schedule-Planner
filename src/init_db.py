@@ -1,16 +1,22 @@
 import os
+import sys
 import sqlite3
 from dotenv import load_dotenv
 from werkzeug.security import generate_password_hash
+
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+from app import create_app
 from db import get_db_connection
 
 basedir = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 load_dotenv(os.path.join(basedir, '.env'))
 
+
 def init_db():
     schema_path = os.path.join(os.path.dirname(__file__), 'schema.sql')
     conn = get_db_connection()
-    
+
     with open(schema_path, 'r', encoding='utf-8') as f:
         conn.executescript(f.read())
 
@@ -38,5 +44,8 @@ def init_db():
     conn.close()
     print("Database initialized successfully.")
 
+
 if __name__ == '__main__':
-    init_db()
+    app = create_app()
+    with app.app_context():
+        init_db()

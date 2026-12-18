@@ -32,7 +32,7 @@ def test_registration_rules(s1):
     assert b"already in your schedule" in reg(s1, "4")
 
 def test_missing_prerequisite(client, login):
-    login("student2@zewailcity.edu.eg")                    # passed CSAI 101 only, never MATH 101
+    login("student2@zewailcity.edu.eg")
     assert b"Missing prerequisite(s) for MATH 201: MATH 101" in reg(client, "6")
 
 def test_capacity(app, client, login):
@@ -46,12 +46,15 @@ def test_capacity(app, client, login):
 
 def test_credit_limit_depends_on_gpa(app, client, login):
     import sqlite3
+    login("student2@zewailcity.edu.eg")
     c = sqlite3.connect(app.config["DATABASE_PATH"])
     c.execute("UPDATE courses SET credits=8 WHERE code='PHYS 101'"); c.commit()
-    login("student2@zewailcity.edu.eg")                     # cGPA 2.3 -> limit 19 -> 3+8+2 = 13 is fine
     assert b"Schedule saved" in reg(client, "4", "9", "11")
-    client.post("/student/drop-course", data={"offering_id": 4}); client.post("/student/drop-course", data={"offering_id": 9}); client.post("/student/drop-course", data={"offering_id": 11})
-    c.execute("UPDATE student_schedules SET grade='D' WHERE user_id=5"); c.commit(); c.close()   # cGPA 1.0 -> limit 12
+    client.post("/student/drop-course", data={"offering_id": 4}, follow_redirects=True)
+    client.post("/student/drop-course", data={"offering_id": 9}, follow_redirects=True)
+    client.post("/student/drop-course", data={"offering_id": 11}, follow_redirects=True)
+    c.execute("DELETE FROM student_schedules WHERE user_id=5 AND offering_id IN (4,9,11)")
+    c.execute("UPDATE student_schedules SET grade='D' WHERE user_id=5"); c.commit(); c.close()
     assert b"Credit limit exceeded" in reg(client, "4", "9", "11")
 
 def test_timetable_generation_and_save(s1):

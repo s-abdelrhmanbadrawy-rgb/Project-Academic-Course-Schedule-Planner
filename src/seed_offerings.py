@@ -1,4 +1,10 @@
+import os
+import sys
 import random
+
+sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
+
+from app import create_app
 from db import get_db_connection
 
 DAYS_OPTIONS = ["Sun,Tue", "Mon,Wed", "Sat,Thu"]
@@ -10,6 +16,7 @@ TIMES_OPTIONS = [
     ("14:30", "16:00")
 ]
 TERMS = ["FALL", "SPRING", "SUMMER"]
+
 
 def auto_populate_offerings():
     conn = get_db_connection()
@@ -25,7 +32,7 @@ def auto_populate_offerings():
         added_count = 0
         for idx, course in enumerate(courses):
             code = course['code']
-            
+
             existing = conn.execute("SELECT id FROM offerings WHERE course_code = ?", (code,)).fetchone()
             if not existing:
                 if idx % 3 == 0:
@@ -52,5 +59,8 @@ def auto_populate_offerings():
     finally:
         conn.close()
 
+
 if __name__ == "__main__":
-    auto_populate_offerings()
+    app = create_app()
+    with app.app_context():
+        auto_populate_offerings()

@@ -4,7 +4,9 @@ import sqlite3
 
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
+from app import create_app
 from db import get_db_connection
+
 
 def seed_database():
     conn = get_db_connection()
@@ -148,5 +150,8 @@ def seed_database():
     conn.close()
     print("Database seeded successfully with Software Development (APD) Plan!")
 
+
 if __name__ == '__main__':
-    seed_database()
+    app = create_app()
+    with app.app_context():
+        seed_database()
