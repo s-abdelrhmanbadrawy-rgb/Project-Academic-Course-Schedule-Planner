@@ -2,6 +2,7 @@ import pytest
 from db import get_db_connection
 from init_db import init_db
 from werkzeug.security import check_password_hash
+from models.user_model import UserModel
 
 
 @pytest.fixture
@@ -147,3 +148,128 @@ def test_fr03_double_logout_safety(auth_client):
     assert res1.status_code == 200
     res2 = auth_client.get('/auth/logout', follow_redirects=True)
     assert res2.status_code == 200
+
+
+def test_user_model_validation_and_queries(app, auth_client):
+    with app.app_context():
+        UserModel.register_user(
+            'Auth Student', 'auth_stud@test.edu', 'AS001', 'student',
+            'Pass123456', 'Pass123456', '', 'Pet?', 'cat'
+        )
+        stud = UserModel.get_user_by_email('auth_stud@test.edu')
+        assert stud is not None
+        assert UserModel.get_user_by_id(stud['id'])['email'] == 'auth_stud@test.edu'
+        assert UserModel.get_user_by_id(999999) is None
+
+        ok, msg = UserModel.register_user('', '', '', 'student', '', '', '', '', '')
+        assert ok is False and 'required' in msg.lower()
+
+        ok, msg = UserModel.register_user('Name A', 'a@test.edu', 'U1', 'student', '123', '123', '', '', '')
+        assert ok is False and 'security' in msg.lower()
+
+        ok, msg = UserModel.register_user('Name A', 'a@test.edu', '', 'student', '123', '123', '', 'Q?', 'A')
+        assert ok is False and 'university id' in msg.lower()
+
+        ok, msg = UserModel.register_user('Name A', 'a@test.edu', None, 'instructor', '123', '123', '', 'Q?', 'A')
+        assert ok is False and 'department' in msg.lower()
+
+        ok, msg = UserModel.register_user('Name A', 'bad-email', 'U1', 'student', '123', '123', '', 'Q?', 'A')
+        assert ok is False and 'email' in msg.lower()
+
+        ok, msg = UserModel.register_user('Auth Student', 'unique@test.edu', 'U99', 'student', '123', '123', '', 'Q?', 'A')
+        assert ok is False and 'full name' in msg.lower()
+
+        ok, msg, user = UserModel.authenticate_user('', '')
+        assert ok is False and user is None
+
+        ok, msg, user = UserModel.verify_security_answer('nobody@test.edu', 'cat')
+        assert ok is False and user is None
+
+        ok, msg, user = UserModel.verify_security_answer('auth_stud@test.edu', 'dog')
+        assert ok is False and user is None
+
+        ok, msg, user = UserModel.verify_security_answer('AS001', 'cat')
+        assert ok is True and user['email'] == 'auth_stud@test.edu'
+
+
+def test_login_roles_and_next_redirect(auth_client):
+    auth_client.post('/auth/register', data={
+        'full_name': 'Active Student', 'email': 'act_stud@test.edu',
+        'role': 'student', 'university_id': 'AS100',
+        'security_question': 'Pet?', 'security_answer': 'cat',
+        'password': 'password123', 'confirm_password': 'password123'
+    })
+    auth_client.post('/auth/register', data={
+        'full_name': 'Active Instructor', 'email': 'act_inst@test.edu',
+        'role': 'instructor', 'department': 'CS',
+        'security_question': 'City?', 'security_answer': 'cairo',
+        'password': 'password123', 'confirm_password': 'password123'
+    })
+
+    conn = get_db_connection()
+    conn.execute("UPDATE users SET status = 'active' WHERE email IN ('act_stud@test.edu', 'act_inst@test.edu')")
+    conn.commit()
+    conn.close()
+
+    assert auth_client.get('/auth/register').status_code == 200
+    assert auth_client.get('/auth/login').status_code == 200
+
+    resp = auth_client.post('/auth/login?next=/student/search-courses', data={
+        'email': 'act_stud@test.edu', 'password': 'password123'
+    })
+    assert resp.status_code == 302
+    assert '/student/search-courses' in resp.location
+
+    resp = auth_client.post('/auth/login', data={
+        'email': 'act_inst@test.edu', 'password': 'password123'
+    })
+    assert resp.status_code == 302
+    assert '/instructor/my-courses' in resp.location
+
+
+def test_forgot_and_reset_password_flow(auth_client):
+    auth_client.post('/auth/register', data={
+        'full_name': 'Reset Student', 'email': 'reset_stud@test.edu',
+        'role': 'student', 'university_id': 'RS001',
+        'security_question': 'Pet?', 'security_answer': 'cat',
+        'password': 'password123', 'confirm_password': 'password123'
+    })
+
+    resp = auth_client.get('/auth/reset-password')
+    assert resp.status_code == 302
+    assert '/auth/forgot-password' in resp.location
+
+    assert auth_client.get('/auth/forgot-password').status_code == 200
+
+    resp = auth_client.post('/auth/forgot-password', data={'action': 'search_user', 'identifier': 'missing@test.edu'})
+    assert resp.status_code == 200
+    assert b'not found' in resp.data
+
+    resp = auth_client.post('/auth/forgot-password', data={'action': 'search_user', 'identifier': 'RS001'})
+    assert resp.status_code == 200
+    assert b'Pet?' in resp.data
+
+    resp = auth_client.post('/auth/forgot-password', data={
+        'action': 'verify_answer', 'identifier': 'reset_stud@test.edu', 'security_answer': 'wrong'
+    })
+    assert resp.status_code == 200
+
+    resp = auth_client.post('/auth/forgot-password', data={
+        'action': 'verify_answer', 'identifier': 'reset_stud@test.edu', 'security_answer': 'cat'
+    })
+    assert resp.status_code == 302
+    assert '/auth/reset-password' in resp.location
+
+    assert auth_client.get('/auth/reset-password').status_code == 200
+
+    resp = auth_client.post('/auth/reset-password', data={
+        'password': 'NewPassword1', 'confirm_password': 'DifferentPassword'
+    })
+    assert resp.status_code == 200
+    assert b'do not match' in resp.data
+
+    resp = auth_client.post('/auth/reset-password', data={
+        'password': 'NewPassword1', 'confirm_password': 'NewPassword1'
+    })
+    assert resp.status_code == 302
+    assert '/auth/login' in resp.location

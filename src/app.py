@@ -20,8 +20,11 @@ def create_app(config_name='development'):
     config_class = config_by_name[config_name]
     app.config.from_object(config_class)
 
-    if config_name == 'production' and not app.config.get('SECRET_KEY'):
-        raise RuntimeError("SECRET_KEY environment variable is required in production.")
+    if config_name == 'production':
+        secret_key = os.environ.get('SECRET_KEY')
+        if not secret_key:
+            raise RuntimeError("SECRET_KEY environment variable is required in production.")
+        app.config['SECRET_KEY'] = secret_key
 
     csrf.init_app(app)
 
