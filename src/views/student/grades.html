@@ -9,7 +9,6 @@
         <a href="{{ url_for('student.view_schedule') }}" class="btn btn-outline-primary fw-bold">View Schedule</a>
     </div>
 
-    <!-- GPA Cards -->
     <div class="row g-3 mb-4">
         <div class="col-md-4">
             <div class="card shadow-sm border-0 bg-primary text-white text-center p-3">
@@ -32,6 +31,12 @@
                 <small>{% if gpa_stats.cgpa < 2.0 and gpa_stats.total_graded_credits > 0 %}Warning: Low GPA (<2.0){% else %}Normal Limit{% endif %}</small>
             </div>
         </div>
+    </div>
+
+    <div class="mb-3 text-muted small">
+        <b>Cumulative GPA:</b> {{ gpa_stats.cgpa if gpa_stats.total_graded_credits > 0 else 'N/A' }}
+        &nbsp;|&nbsp;
+        <b>{{ (selected_term or 'FALL')|capitalize }} GPA:</b> {{ gpa_stats.term_gpa if gpa_stats.term_gpa is not none else 'N/A' }}
     </div>
 
     {% if schedule_items %}
