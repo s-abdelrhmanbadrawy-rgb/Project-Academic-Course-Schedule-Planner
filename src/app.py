@@ -6,10 +6,10 @@ from flask_wtf.csrf import CSRFProtect
 sys.path.insert(0, os.path.abspath(os.path.dirname(__file__)))
 
 from config import config_by_name
-from controllers.admin_routes import admin_bp
-from controllers.auth_routes import auth_bp
-from controllers.student_routes import student_bp
-from controllers.instructor_routes import instructor_bp
+from controllers.admin import admin_bp
+from controllers.auth import auth_bp
+from controllers.student import student_bp
+from controllers.instructor import instructor_bp
 
 csrf = CSRFProtect()
 
