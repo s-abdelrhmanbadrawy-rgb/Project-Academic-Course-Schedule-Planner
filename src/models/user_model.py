@@ -1,6 +1,6 @@
-import re
+﻿import re
 from werkzeug.security import generate_password_hash, check_password_hash
-from db import get_db_connection
+from repositories.user_repository import UserRepository
 
 EMAIL_REGEX = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 
@@ -8,21 +8,11 @@ EMAIL_REGEX = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
 class UserModel:
     @staticmethod
     def get_user_by_id(user_id):
-        conn = get_db_connection()
-        try:
-            user = conn.execute("SELECT id, full_name, email, university_id, role, status, department, security_question FROM users WHERE id = ?", (user_id,)).fetchone()
-            return dict(user) if user else None
-        finally:
-            conn.close()
+        return UserRepository.find_by_id(user_id)
 
     @staticmethod
     def get_user_by_email(email):
-        conn = get_db_connection()
-        try:
-            user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-            return dict(user) if user else None
-        finally:
-            conn.close()
+        return UserRepository.find_by_email(email)
 
     @staticmethod
     def register_user(full_name, email, university_id, role, password, confirm_password, department=None, security_question=None, security_answer=None):
@@ -33,7 +23,7 @@ class UserModel:
         confirm_password = confirm_password or ""
         security_question = (security_question or "").strip()
         security_answer = (security_answer or "").strip().lower()
-        
+
         if role == 'student':
             university_id = (university_id or "").strip()
             department = ""
@@ -61,66 +51,46 @@ class UserModel:
         if password != confirm_password:
             return False, "Passwords do not match."
 
-        conn = get_db_connection()
         try:
-            existing_name = conn.execute("SELECT id FROM users WHERE LOWER(full_name) = LOWER(?)", (full_name,)).fetchone()
-            if existing_name:
+            if UserRepository.find_by_full_name_ci(full_name):
                 return False, "This full name is already taken. Please enter a unique name."
 
-            existing_email = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
-            if existing_email:
+            if UserRepository.find_by_email(email):
                 return False, "Email address is already registered."
 
-            if role == 'student' and university_id:
-                existing_id = conn.execute("SELECT id FROM users WHERE university_id = ?", (university_id,)).fetchone()
-                if existing_id:
-                    return False, "University ID is already registered."
+            if role == 'student' and university_id and UserRepository.find_by_university_id(university_id):
+                return False, "University ID is already registered."
 
             password_hash = generate_password_hash(password)
-
-            # تم التعديل إلى 'pending' لتعليق الحساب لحين موافقة الأدمن
-            conn.execute(
-                """INSERT INTO users (full_name, email, university_id, password_hash, role, status, department, security_question, security_answer)
-                   VALUES (?, ?, ?, ?, ?, 'pending', ?, ?, ?)""",
-                (full_name, email, university_id, password_hash, role, department, security_question, security_answer)
+            UserRepository.create_user(
+                full_name, email, university_id, password_hash,
+                role, department, security_question, security_answer
             )
-            conn.commit()
             return True, "Registration successful! Your account is pending admin approval."
         except Exception as e:
             return False, f"Registration failed: {e}"
-        finally:
-            conn.close()
 
     @staticmethod
     def verify_security_answer(email_or_id, answer):
-        conn = get_db_connection()
-        try:
-            val = (email_or_id or "").strip().lower()
-            ans = (answer or "").strip().lower()
-            user = conn.execute("SELECT * FROM users WHERE LOWER(email) = ? OR LOWER(university_id) = ?", (val, val)).fetchone()
-            
-            if not user:
-                return False, "User not found.", None
-            
-            if user['security_answer'] and user['security_answer'].lower() == ans:
-                return True, "Identity verified!", dict(user)
-            else:
-                return False, "Incorrect security answer.", None
-        finally:
-            conn.close()
+        val = (email_or_id or "").strip().lower()
+        ans = (answer or "").strip().lower()
+        user = UserRepository.find_by_email_or_university_id(val)
+
+        if not user:
+            return False, "User not found.", None
+
+        if user['security_answer'] and user['security_answer'].lower() == ans:
+            return True, "Identity verified!", user
+        return False, "Incorrect security answer.", None
 
     @staticmethod
     def update_password(user_id, new_password):
-        conn = get_db_connection()
         try:
             hashed_password = generate_password_hash(new_password)
-            conn.execute("UPDATE users SET password_hash = ? WHERE id = ?", (hashed_password, user_id))
-            conn.commit()
+            UserRepository.update_password_hash(user_id, hashed_password)
             return True, "Password updated successfully!"
         except Exception as e:
             return False, f"Failed to update password: {e}"
-        finally:
-            conn.close()
 
     @staticmethod
     def authenticate_user(email, password):
@@ -130,12 +100,8 @@ class UserModel:
         if not email or not password:
             return False, "Invalid credentials.", None
 
-        conn = get_db_connection()
-        try:
-            user = conn.execute("SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-            if not user or not check_password_hash(user['password_hash'], password):
-                return False, "Invalid credentials.", None
+        user = UserRepository.find_by_email(email)
+        if not user or not check_password_hash(user['password_hash'], password):
+            return False, "Invalid credentials.", None
 
-            return True, "Login successful!", dict(user)
-        finally:
-            conn.close()
+        return True, "Login successful!", user
