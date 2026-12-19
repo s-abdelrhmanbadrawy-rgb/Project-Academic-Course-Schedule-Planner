@@ -78,13 +78,8 @@ def forgot_password():
         # Step 1: Find user by email or university ID
         if action == 'search_user':
             identifier = request.form.get('identifier', '').strip()
-            user = UserModel.get_user_by_email(identifier)
-            if not user:
-                from db import get_db_connection
-                conn = get_db_connection()
-                row = conn.execute("SELECT * FROM users WHERE university_id = ?", (identifier,)).fetchone()
-                conn.close()
-                user = dict(row) if row else None
+            from repositories.user_repository import UserRepository
+            user = UserRepository.find_by_email_or_university_id(identifier.lower())
 
             if user and user.get('security_question'):
                 user_info = user

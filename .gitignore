@@ -6,3 +6,6 @@ __pycache__/
 .env
 venv/
 all_project_code.txt
+
+.coverage
+coverage.xml
