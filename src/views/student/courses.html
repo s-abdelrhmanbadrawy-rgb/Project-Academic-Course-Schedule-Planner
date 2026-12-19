@@ -108,7 +108,11 @@
       </div>
       <div class="d-flex gap-2">
         <button class="btn btn-primary" formaction="{{ url_for('student.register_courses') }}">Register selected</button>
-        <button class="btn btn-outline-primary" formaction="{{ url_for('student.generate_timetable') }}">Generate timetables</button>
+        <select name="strategy" class="form-select form-select-sm w-auto" title="Timetable Strategy">
+            <option value="backtracking">Standard (Backtracking)</option>
+            <option value="compact">Compact (Fewer Days)</option>
+          </select>
+          <button class="btn btn-outline-primary" formaction="{{ url_for('student.generate_timetable') }}">Generate timetables</button>
         <a class="btn btn-outline-secondary" href="{{ url_for('student.view_schedule', term=selected_term) }}">My schedule</a>
       </div>
     </div>

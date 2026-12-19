@@ -1,7 +1,9 @@
-from flask import Blueprint, render_template, request, session, redirect, url_for, flash
+import csv
+import io
+from flask import Blueprint, render_template, request, session, redirect, url_for, flash, Response, jsonify
 from functools import wraps
 from models.student_models import StudentCourseModel
-from models.timetable_generator import TimetableGenerator
+from models.timetable_generator import TimetableGenerator, BacktrackingStrategy, CompactScheduleStrategy
 
 student_bp = Blueprint('student', __name__)
 
@@ -85,9 +87,11 @@ def generate_timetable():
     all_offerings = StudentCourseModel.get_available_courses(term_filter=selected_term)
     chosen_offerings = [o for o in all_offerings if str(o['offering_id']) in selected_ids]
 
-    valid_schedules = TimetableGenerator.generate_schedules(chosen_offerings)
+    strategy_name = request.form.get('strategy', 'backtracking')
+    strategy = CompactScheduleStrategy() if strategy_name == 'compact' else BacktrackingStrategy()
+    valid_schedules = TimetableGenerator.generate_schedules(chosen_offerings, strategy=strategy)
 
-    return render_template('student/timetable.html', schedules=valid_schedules, selected_term=selected_term)
+    return render_template('student/timetable.html', schedules=valid_schedules, selected_term=selected_term, strategy_name=strategy_name)
 
 @student_bp.route('/save-schedule', methods=['POST'])
 @student_required
@@ -170,3 +174,104 @@ def drop_course():
         flash(msg, "danger")
 
     return redirect(url_for('student.my_grades'))
+
+@student_bp.route('/schedule/export', methods=['GET'])
+@student_required
+def export_schedule():
+    user_id = session.get('user_id')
+    selected_term = request.args.get('term', 'FALL').upper()
+    schedule_items = StudentCourseModel.get_student_saved_schedule(user_id, selected_term)
+
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(['Course Code', 'Title', 'Credits', 'Days', 'Start Time', 'End Time', 'Term'])
+    for item in schedule_items:
+        writer.writerow([
+            item.get('course_code', ''),
+            item.get('title', ''),
+            item.get('credits', ''),
+            item.get('days', ''),
+            item.get('start_time', ''),
+            item.get('end_time', ''),
+            selected_term
+        ])
+
+    return Response(
+        output.getvalue(),
+        mimetype='text/csv',
+        headers={'Content-Disposition': f'attachment; filename=schedule_{selected_term.lower()}.csv'}
+    )
+
+@student_bp.route('/schedule/export-ics', methods=['GET'])
+@student_required
+def export_schedule_ics():
+    user_id = session.get('user_id')
+    selected_term = request.args.get('term', 'FALL').upper()
+    schedule_items = StudentCourseModel.get_student_saved_schedule(user_id, selected_term)
+
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//Academic Course Schedule Planner//EN",
+        f"X-WR-CALNAME:Course Schedule {selected_term}"
+    ]
+    for item in schedule_items:
+        code = item.get('course_code', 'COURSE')
+        title = item.get('title', '')
+        days = item.get('days', '')
+        start = str(item.get('start_time', '09:00')).replace(':', '')
+        end = str(item.get('end_time', '10:00')).replace(':', '')
+        lines.extend([
+            "BEGIN:VEVENT",
+            f"SUMMARY:{code} - {title}",
+            f"DESCRIPTION:Days: {days} | Term: {selected_term}",
+            f"DTSTART:20260901T{start}00",
+            f"DTEND:20260901T{end}00",
+            "END:VEVENT"
+        ])
+    lines.append("END:VCALENDAR")
+
+    return Response(
+        "\r\n".join(lines),
+        mimetype='text/calendar',
+        headers={'Content-Disposition': f'attachment; filename=schedule_{selected_term.lower()}.ics'}
+    )
+
+@student_bp.route('/schedule/summary', methods=['GET'])
+@student_required
+def schedule_summary():
+    user_id = session.get('user_id')
+    selected_term = request.args.get('term', 'FALL').upper()
+    schedule_items = StudentCourseModel.get_student_saved_schedule(user_id, selected_term)
+
+    total_credits = sum(int(item.get('credits', 0)) for item in schedule_items)
+    active_days = set()
+    for item in schedule_items:
+        for d in str(item.get('days', '')).split(','):
+            if d.strip():
+                active_days.add(d.strip())
+
+    return jsonify({
+        'term': selected_term,
+        'course_count': len(schedule_items),
+        'total_credits': total_credits,
+        'active_days_count': len(active_days),
+        'active_days': sorted(active_days),
+        'workload_status': 'Heavy' if total_credits >= 18 else ('Normal' if total_credits >= 12 else 'Light')
+    })
+
+@student_bp.route('/schedule/check-conflicts', methods=['POST'])
+@student_required
+def check_schedule_conflicts():
+    offering_ids = request.form.getlist('offering_ids') or (request.get_json(silent=True) or {}).get('offering_ids', [])
+    if not offering_ids:
+        return jsonify({'has_conflict': False, 'message': 'No courses selected.'})
+
+    selected_offerings = StudentCourseModel.get_offerings_by_ids(offering_ids)
+    has_conflict, conflict_msg = StudentCourseModel.check_time_conflicts(selected_offerings)
+
+    return jsonify({
+        'has_conflict': bool(has_conflict),
+        'message': conflict_msg if has_conflict else 'No time conflicts detected.',
+        'checked_count': len(selected_offerings)
+    })

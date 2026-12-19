@@ -15,6 +15,8 @@
                 <option value="SUMMER" {% if selected_term == 'SUMMER' %}selected{% endif %}>Summer</option>
             </select>
         </form>
+        <a href="{{ url_for('student.export_schedule', term=selected_term) }}" class="btn btn-outline-success btn-sm text-nowrap">Export CSV</a>
+        <a href="{{ url_for('student.export_schedule_ics', term=selected_term) }}" class="btn btn-outline-primary btn-sm text-nowrap">Export iCal</a>
         <button onclick="window.print()" class="btn btn-outline-secondary btn-sm">Print Schedule</button>
     </div>
 </div>
