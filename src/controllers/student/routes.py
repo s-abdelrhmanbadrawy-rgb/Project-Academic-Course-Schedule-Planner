@@ -187,12 +187,12 @@ def export_schedule():
     writer.writerow(['Course Code', 'Title', 'Credits', 'Days', 'Start Time', 'End Time', 'Term'])
     for item in schedule_items:
         writer.writerow([
-            item.get('course_code', ''),
-            item.get('title', ''),
-            item.get('credits', ''),
-            item.get('days', ''),
-            item.get('start_time', ''),
-            item.get('end_time', ''),
+            dict(item).get('course_code', ''),
+            dict(item).get('title', ''),
+            dict(item).get('credits', ''),
+            dict(item).get('days', ''),
+            dict(item).get('start_time', ''),
+            dict(item).get('end_time', ''),
             selected_term
         ])
 
@@ -216,11 +216,11 @@ def export_schedule_ics():
         f"X-WR-CALNAME:Course Schedule {selected_term}"
     ]
     for item in schedule_items:
-        code = item.get('course_code', 'COURSE')
-        title = item.get('title', '')
-        days = item.get('days', '')
-        start = str(item.get('start_time', '09:00')).replace(':', '')
-        end = str(item.get('end_time', '10:00')).replace(':', '')
+        code = dict(item).get('course_code', 'COURSE')
+        title = dict(item).get('title', '')
+        days = dict(item).get('days', '')
+        start = str(dict(item).get('start_time', '09:00')).replace(':', '')
+        end = str(dict(item).get('end_time', '10:00')).replace(':', '')
         lines.extend([
             "BEGIN:VEVENT",
             f"SUMMARY:{code} - {title}",
@@ -244,10 +244,10 @@ def schedule_summary():
     selected_term = request.args.get('term', 'FALL').upper()
     schedule_items = StudentCourseModel.get_student_saved_schedule(user_id, selected_term)
 
-    total_credits = sum(int(item.get('credits', 0)) for item in schedule_items)
+    total_credits = sum(int(dict(item).get('credits', 0)) for item in schedule_items)
     active_days = set()
     for item in schedule_items:
-        for d in str(item.get('days', '')).split(','):
+        for d in str(dict(item).get('days', '')).split(','):
             if d.strip():
                 active_days.add(d.strip())
 
