@@ -8,7 +8,7 @@ This project was developed for the CSAI 203 - Introduction to Software Engineeri
 - Abdelrhman Ahmed Badrawy (202401576)
 - Rowida Sayed (202402291)
 - Omar Assem (202505920)
-- Mariam Samir (202505619)
+- Mariam Samir (2025050619)
 
 ## Features Implemented
 - **Authentication**: Registration (with admin approval workflow), Login, Logout, Forgot/Reset Password.
